@@ -17,8 +17,9 @@
   const isImg = (u) => isHttps(u) || /^imagens\//.test(u || '');
 
   // Imagens locais otimizadas: versões WebP em vários tamanhos, geradas dos
-  // originais. Quando o Supabase aponta para um original local, o navegador
-  // baixa só o tamanho que a tela precisa; URL externa continua como está.
+  // originais. Quando o Supabase aponta para um original conhecido (local ou
+  // o pôster do Convite Digital no Storage), o navegador baixa só o tamanho
+  // que a tela precisa; URL externa desconhecida continua como está.
   // Nos pôsteres, sizes=1px no celular porque lá o pôster fica oculto
   // (display:none) — assim baixa só a menor variante.
   const POSTER_SIZES = '(max-width: 768px) 1px, (max-width: 1288px) 57vw, 745px';
@@ -53,17 +54,28 @@
         'imagens/projetos/foto-ore-comigo-405.webp 405w',
       sizes: POSTER_SIZES,
     },
+    // Pôster do Convite Digital: o original é um PNG de ~734 KiB no Storage
+    // do Supabase; a chave é o nome do arquivo lá.
+    '0ca823a2-f6ee-4caf-9730-ac711555adfc.png': {
+      src: 'imagens/projetos/foto-convite-digital-640.webp',
+      srcset:
+        'imagens/projetos/foto-convite-digital-320.webp 320w, ' +
+        'imagens/projetos/foto-convite-digital-640.webp 640w, ' +
+        'imagens/projetos/foto-convite-digital-828.webp 828w',
+      sizes: POSTER_SIZES,
+    },
   };
 
   function localImagePath(u) {
     if (typeof u !== 'string') return '';
     const path = u.split(/[?#]/)[0];
     const i = path.indexOf('imagens/');
-    return i === -1 ? '' : path.slice(i);
+    // Sem "imagens/" no caminho, usa o nome do arquivo (pôster no Storage).
+    return i === -1 ? path.split('/').pop() : path.slice(i);
   }
 
-  // Aplica src/srcset/sizes otimizados se a URL for um original local
-  // conhecido. Retorna false para URL externa/desconhecida.
+  // Aplica src/srcset/sizes otimizados se a URL for um original conhecido.
+  // Retorna false para URL externa/desconhecida.
   function applyOptimizedImage(img, url) {
     const opt = OPTIMIZED_IMAGES[localImagePath(url)];
     if (!opt) return false;
