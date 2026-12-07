@@ -16,8 +16,22 @@
   const isHttps = (u) => typeof u === 'string' && /^https:\/\//i.test(u);
   const isImg = (u) => isHttps(u) || /^imagens\//.test(u || '');
 
+  // O vendor do Supabase (~220 KB) só é baixado aqui, sob demanda,
+  // em vez de entrar no carregamento inicial da página.
+  function loadSupabaseVendor() {
+    if (window.supabase) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.src = 'assets/vendor/supabase.js';
+      script.onload = () => resolve(!!window.supabase);
+      script.onerror = () => resolve(false);
+      document.head.appendChild(script);
+    });
+  }
+
   async function load() {
-    if (!window.supabase || !window.SUPABASE_URL) return;
+    if (!window.SUPABASE_URL) return;
+    if (!(await loadSupabaseVendor())) return;
     const db = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     });

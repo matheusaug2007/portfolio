@@ -2,24 +2,40 @@
 // A superfície ondula devagar (deformação no shader), reflete um "estúdio" pintado em canvas
 // e se inclina na direção do mouse; mexer o mouse rápido agita a gota.
 // Sem WebGL a área fica vazia e o nome continua inteiro.
-import * as THREE from '../vendor/three.module.min.js';
-
 const canvas = document.getElementById('orbCanvas');
 const box = document.getElementById('heroOrb');
 
-if (canvas && box) {
-  try {
-    start();
-  } catch (e) {
-    box.style.display = 'none';
+// O three.js é pesado: só baixa/executa quando o navegador está ocioso,
+// fora do caminho crítico da primeira pintura. Com reduced-motion a gota
+// nem carrega (o CSS já mostra um ponto azul simples na frase).
+if (canvas && box && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const load = () => {
+    import('../vendor/three.module.min.js')
+      .then((THREE) => {
+        try {
+          start(THREE);
+        } catch (e) {
+          box.style.display = 'none';
+        }
+      })
+      .catch(() => { box.style.display = 'none'; });
+  };
+  if ('requestIdleCallback' in window) {
+    requestIdleCallback(load, { timeout: 2500 });
+  } else {
+    setTimeout(load, 800);
   }
 }
 
 // Ambiente que o metal reflete: céu claro, horizonte escuro, "softboxes" brancas e um brilho azul.
-function makeEnvironment(dark) {
+function makeEnvironment(THREE, dark) {
   const c = document.createElement('canvas');
-  c.width = 1024;
-  c.height = 512;
+  const envScale = window.matchMedia('(max-width: 768px)').matches ? 0.5 : 1;
+  c.width = 1024 * envScale;
+  c.height = 512 * envScale;
+  // desenha nas coordenadas originais (1024x512), só muda a resolução final
+  const g0 = c.getContext('2d');
+  g0.scale(envScale, envScale);
   const g = c.getContext('2d');
 
   const sky = g.createLinearGradient(0, 0, 0, 512);
@@ -68,13 +84,14 @@ function makeEnvironment(dark) {
   return tex;
 }
 
-function start() {
+function start(THREE) {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  const isSmallScreen = window.matchMedia('(max-width: 768px)').matches;
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !isSmallScreen });
   renderer.setClearColor(0x000000, 0);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSmallScreen ? 1.5 : 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
 
@@ -85,7 +102,7 @@ function start() {
   const pmrem = new THREE.PMREMGenerator(renderer);
   let envRT = null;
   function setEnvironment(dark) {
-    const tex = makeEnvironment(dark);
+    const tex = makeEnvironment(THREE, dark);
     const rt = pmrem.fromEquirectangular(tex);
     tex.dispose();
     if (envRT) envRT.dispose();
@@ -129,7 +146,7 @@ function start() {
       .replace('#include <begin_vertex>', 'vec3 transformed = position * (1.0 + orbD);');
   };
 
-  const orb = new THREE.Mesh(new THREE.SphereGeometry(1, 160, 120), material);
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(1, isSmallScreen ? 96 : 128, isSmallScreen ? 72 : 96), material);
   scene.add(orb);
 
   function applyTheme() {
@@ -185,8 +202,13 @@ function start() {
   let prev = performance.now();
   let time = 1.2;
 
+  let lastRender = 0;
   function frame(now) {
     raf = 0;
+    // aba oculta: não renderiza; mobile: no máximo ~30fps (a ondulação é lenta)
+    if (document.hidden) return;
+    if (isSmallScreen && now - lastRender < 33) { requestFrame(); return; }
+    lastRender = now;
     const dt = Math.min(0.05, (now - prev) / 1000);
     prev = now;
 
@@ -209,6 +231,10 @@ function start() {
   function requestFrame() {
     if (!raf) raf = requestAnimationFrame(frame);
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && visible) requestFrame();
+  });
 
   applyTheme();
   resize();
