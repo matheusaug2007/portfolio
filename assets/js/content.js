@@ -16,6 +16,63 @@
   const isHttps = (u) => typeof u === 'string' && /^https:\/\//i.test(u);
   const isImg = (u) => isHttps(u) || /^imagens\//.test(u || '');
 
+  // Imagens locais otimizadas: versões WebP em vários tamanhos, geradas dos
+  // originais. Quando o Supabase aponta para um original local, o navegador
+  // baixa só o tamanho que a tela precisa; URL externa continua como está.
+  // Nos pôsteres, sizes=1px no celular porque lá o pôster fica oculto
+  // (display:none) — assim baixa só a menor variante.
+  const POSTER_SIZES = '(max-width: 768px) 1px, (max-width: 1288px) 57vw, 745px';
+  const OPTIMIZED_IMAGES = {
+    'imagens/fotos_pessoais/matheus_bigode.jpeg': {
+      src: 'imagens/fotos_pessoais/matheus_bigode-640.webp',
+      srcset:
+        'imagens/fotos_pessoais/matheus_bigode-420.webp 420w, ' +
+        'imagens/fotos_pessoais/matheus_bigode-640.webp 640w, ' +
+        'imagens/fotos_pessoais/matheus_bigode-800.webp 800w',
+      sizes: '(max-width: 768px) 210px, (max-width: 992px) 320px, 400px',
+    },
+    'imagens/projetos/foto-sennatech.png': {
+      src: 'imagens/projetos/foto-sennatech-640.webp',
+      srcset:
+        'imagens/projetos/foto-sennatech-320.webp 320w, ' +
+        'imagens/projetos/foto-sennatech-640.webp 640w, ' +
+        'imagens/projetos/foto-sennatech-828.webp 828w',
+      sizes: POSTER_SIZES,
+    },
+    'imagens/projetos/foto-site-seguro.png': {
+      src: 'imagens/projetos/foto-site-seguro-423.webp',
+      srcset:
+        'imagens/projetos/foto-site-seguro-320.webp 320w, ' +
+        'imagens/projetos/foto-site-seguro-423.webp 423w',
+      sizes: POSTER_SIZES,
+    },
+    'imagens/projetos/foto-ore-comigo.png': {
+      src: 'imagens/projetos/foto-ore-comigo-405.webp',
+      srcset:
+        'imagens/projetos/foto-ore-comigo-320.webp 320w, ' +
+        'imagens/projetos/foto-ore-comigo-405.webp 405w',
+      sizes: POSTER_SIZES,
+    },
+  };
+
+  function localImagePath(u) {
+    if (typeof u !== 'string') return '';
+    const path = u.split(/[?#]/)[0];
+    const i = path.indexOf('imagens/');
+    return i === -1 ? '' : path.slice(i);
+  }
+
+  // Aplica src/srcset/sizes otimizados se a URL for um original local
+  // conhecido. Retorna false para URL externa/desconhecida.
+  function applyOptimizedImage(img, url) {
+    const opt = OPTIMIZED_IMAGES[localImagePath(url)];
+    if (!opt) return false;
+    img.srcset = opt.srcset;
+    img.sizes = opt.sizes;
+    img.src = opt.src;
+    return true;
+  }
+
   // O vendor do Supabase (~220 KB) só é baixado aqui, sob demanda,
   // em vez de entrar no carregamento inicial da página.
   function loadSupabaseVendor() {
@@ -112,9 +169,16 @@
       });
     }
 
-    // Foto do Sobre
+    // Foto do Sobre (se vier uma URL externa, tira o srcset otimizado do
+    // HTML para o navegador não continuar usando a foto antiga)
     const photo = document.querySelector('img.about-photo');
-    if (photo && c.about_photo_url && isImg(c.about_photo_url)) photo.src = c.about_photo_url;
+    if (photo && c.about_photo_url && isImg(c.about_photo_url)) {
+      if (!applyOptimizedImage(photo, c.about_photo_url)) {
+        photo.removeAttribute('srcset');
+        photo.removeAttribute('sizes');
+        photo.src = c.about_photo_url;
+      }
+    }
 
     // Textos do botão "Ler mais / Ler menos" (script.js alterna entre os dois)
     const more = document.getElementById('aboutMore');
@@ -179,9 +243,10 @@
       shot.dataset.url = p.url;
       if (isImg(p.image_url) && p.image_url) {
         const img = el('img', 'sc-poster');
-        img.src = p.image_url;
+        if (!applyOptimizedImage(img, p.image_url)) img.src = p.image_url;
         img.alt = 'Preview ' + p.title;
         img.loading = 'lazy';
+        img.decoding = 'async';
         shot.appendChild(img);
       }
       const frame = el('iframe', 'sc-frame');
