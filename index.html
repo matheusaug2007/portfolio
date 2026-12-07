@@ -84,18 +84,32 @@
   <!-- Google Fonts: Space Grotesk (títulos), Inter (texto), JetBrains Mono (detalhes) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
+  <!-- Fontes fora do caminho crítico: carregam sem bloquear a primeira pintura
+       (display=swap já troca a fonte de fallback quando chegam). -->
+  <link rel="preload" as="style"
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap"
-    rel="stylesheet">
+    onload="this.onload=null;this.rel='stylesheet'">
+  <noscript>
+    <link rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+  </noscript>
 
-  <!-- Font Awesome para Ícones -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <!-- Font Awesome para ícones: assíncrono, pois os ícones ficam abaixo da
+       primeira tela (contato/projetos) e não devem bloquear a renderização. -->
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="preload" as="style"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    onload="this.onload=null;this.rel='stylesheet'">
+  <noscript>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  </noscript>
 
   <!-- Estilos Externos -->
   <link rel="stylesheet" href="assets/css/style.css" />
-  <!-- Sentry (monitoramento de erros): config primeiro, depois o loader -->
-  <script src="assets/js/sentry.js"></script>
-  <script src="https://js.sentry-cdn.com/5e2a5845bce4380eb0045273fb2ee73e.min.js" crossorigin="anonymous"></script>
+  <!-- Sentry (monitoramento de erros): config primeiro, depois o loader.
+       defer nos dois: executam na ordem, após o parse, sem bloquear a pintura. -->
+  <script src="assets/js/sentry.js" defer></script>
+  <script src="https://js.sentry-cdn.com/5e2a5845bce4380eb0045273fb2ee73e.min.js" crossorigin="anonymous" defer></script>
 </head>
 
 <body>
@@ -202,7 +216,7 @@
           <div class="about-photo-container reveal">
             <div class="about-photo-frame scroll-reveal-photo" id="photoReveal">
               <img src="imagens/fotos_pessoais/matheus_bigode.jpeg" alt="Foto de Matheus Augusto, desenvolvedor web"
-                width="960" height="1280" loading="lazy" decoding="async" class="about-photo" />
+                width="960" height="1206" loading="lazy" decoding="async" class="about-photo" />
               <div class="about-photo-glow"></div>
               <div class="photo-reveal-mask" id="photoRevealMask"></div>
             </div>
@@ -480,7 +494,7 @@
   </a>
 
   <!-- Script de Interações e Animações Externo -->
-  <script src="assets/vendor/supabase.js" defer></script>
+  <!-- O vendor do Supabase é carregado sob demanda pelo content.js. -->
   <script src="assets/js/supabase-config.js" defer></script>
   <script src="assets/js/content.js" defer></script>
   <script src="assets/js/script.js" defer></script>

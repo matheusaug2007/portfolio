@@ -438,7 +438,7 @@ body.dark-theme .sun-icon { opacity: 1; transform: scale(1) rotate(0deg); }
   color: var(--text-secondary);
   /* começa exatamente onde começa a haste do "M" */
   margin: 0 0 clamp(10px, 0.09em, 22px) calc(var(--fs) * 0.016);
-  animation: greetIn 0.7s var(--ease) 0.08s both;
+  /* sem animação de entrada: este texto é o LCP e precisa pintar de imediato */
 }
 
 .hero-name {
@@ -469,8 +469,8 @@ body.dark-theme .sun-icon { opacity: 1; transform: scale(1) rotate(0deg); }
 .hero-name .hn-word { clip-path: inset(-0.3em -0.3em -0.03em -0.3em); }
 
 .hero-name .hn-ch {
-  animation: chRise 0.78s var(--ease) both;
-  animation-delay: calc(0.06s + var(--i, 0) * 0.032s);
+  animation: chRise 0.55s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 0.018s);
 }
 
 .hero-name .hn-word:first-child .hn-ch:nth-child(2) { --i: 1; }
@@ -643,10 +643,6 @@ body:not(.is-intro) .hero-scroll { opacity: 0; pointer-events: none; }
 
 @keyframes chRise {
   from { transform: translateY(115%); }
-}
-
-@keyframes greetIn {
-  from { opacity: 0; transform: translateX(-12px); }
 }
 
 @keyframes orbIn {
