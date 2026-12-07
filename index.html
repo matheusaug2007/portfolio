@@ -86,9 +86,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- Fontes fora do caminho crítico: carregam sem bloquear a primeira pintura
        (display=swap já troca a fonte de fallback quando chegam). -->
-  <link rel="preload" as="style"
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap"
-    onload="this.onload=null;this.rel='stylesheet'">
+  <link rel="preload" as="style" data-async-css
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
   <noscript>
     <link rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -97,12 +96,15 @@
   <!-- Font Awesome para ícones: assíncrono, pois os ícones ficam abaixo da
        primeira tela (contato/projetos) e não devem bloquear a renderização. -->
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-  <link rel="preload" as="style"
-    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-    onload="this.onload=null;this.rel='stylesheet'">
+  <link rel="preload" as="style" data-async-css
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <noscript>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   </noscript>
+
+  <!-- Aplica o CSS assíncrono acima (data-async-css). Script externo porque a
+       CSP do site não permite handlers inline — script-src 'self'. -->
+  <script src="assets/js/async-css.js" defer></script>
 
   <!-- Estilos Externos -->
   <link rel="stylesheet" href="assets/css/style.css" />
