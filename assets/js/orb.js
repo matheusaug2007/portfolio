@@ -30,7 +30,9 @@ if (canvas && box && !window.matchMedia('(prefers-reduced-motion: reduce)').matc
 // Ambiente que o metal reflete: céu claro, horizonte escuro, "softboxes" brancas e um brilho azul.
 function makeEnvironment(THREE, dark) {
   const c = document.createElement('canvas');
-  const envScale = window.matchMedia('(max-width: 768px)').matches ? 0.5 : 1;
+  // 512x256 basta: o reflexo é borrado pelo roughness do metal e o PMREM
+  // fica bem mais barato de gerar que com 1024x512.
+  const envScale = 0.5;
   c.width = 1024 * envScale;
   c.height = 512 * envScale;
   // desenha nas coordenadas originais (1024x512), só muda a resolução final
@@ -91,7 +93,6 @@ function start(THREE) {
   const isSmallScreen = window.matchMedia('(max-width: 768px)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !isSmallScreen });
   renderer.setClearColor(0x000000, 0);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSmallScreen ? 1.5 : 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
 
@@ -110,12 +111,13 @@ function start(THREE) {
     scene.environment = rt.texture;
   }
 
-  const material = new THREE.MeshPhysicalMaterial({
+  // MeshStandardMaterial (sem o clearcoat do Physical): num metal o reflexo
+  // vem do ambiente, e o clearcoat só adicionava uma segunda camada de
+  // especular por pixel, sem diferença visível atrás do nome.
+  const material = new THREE.MeshStandardMaterial({
     color: 0x4d8dff,
     metalness: 1,
     roughness: 0.16,
-    clearcoat: 1,
-    clearcoatRoughness: 0.08,
   });
 
   // deformação: duas ondas 3D somadas; a normal é recalculada pelo gradiente, para o reflexo acompanhar
@@ -146,11 +148,18 @@ function start(THREE) {
       .replace('#include <begin_vertex>', 'vec3 transformed = position * (1.0 + orbD);');
   };
 
-  const orb = new THREE.Mesh(new THREE.SphereGeometry(1, isSmallScreen ? 96 : 128, isSmallScreen ? 72 : 96), material);
+  // 96x72 já é liso para uma esfera com deformação suave (antes o desktop
+  // usava 128x96: ~44% mais vértices passando pelo shader a cada frame).
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 72), material);
   scene.add(orb);
 
+  let lastDark = null;
   function applyTheme() {
     const dark = document.body.classList.contains('dark-theme');
+    // O observer dispara para qualquer classe do body (ex.: is-intro ao
+    // rolar); regenerar o ambiente/PMREM só quando o tema muda de verdade.
+    if (dark === lastDark) return;
+    lastDark = dark;
     setEnvironment(dark);
     material.color.set(dark ? 0x4d8dff : 0x7aaeff);
     material.envMapIntensity = dark ? 1.25 : 1;
@@ -161,6 +170,11 @@ function start(THREE) {
   function resize() {
     const w = box.clientWidth, h = box.clientHeight;
     if (!w || !h) return;
+    // Teto de resolução interna: a gota é um reflexo borrado atrás do nome,
+    // então renderizar acima de 512px de lado só custa fragmento. Em telas
+    // menores o limite é o DPR (máx. 1.5), como já era no mobile.
+    const ratio = Math.min(window.devicePixelRatio || 1, 1.5, 512 / Math.max(w, h));
+    renderer.setPixelRatio(ratio);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -205,17 +219,25 @@ function start(THREE) {
   let lastRender = 0;
   function frame(now) {
     raf = 0;
-    // aba oculta: não renderiza; mobile: no máximo ~30fps (a ondulação é lenta)
+    // Aba oculta: não renderiza. A ondulação é lenta, então ~30fps basta em
+    // qualquer tela (antes o desktop renderizava a 60fps e dominava o TBT).
+    // Depois que a gota pousa como ponto final da frase (p ~ 1, via
+    // script.js), ela vira um pontinho: ~10fps é mais que suficiente.
     if (document.hidden) return;
-    if (isSmallScreen && now - lastRender < 33) { requestFrame(); return; }
+    const landed = parseFloat(box.dataset.p || '0') > 0.98;
+    if (now - lastRender < (landed ? 100 : 33)) { requestFrame(); return; }
     lastRender = now;
     const dt = Math.min(0.05, (now - prev) / 1000);
     prev = now;
 
     if (!reduceMotion) time += dt;
-    agitation *= 0.96;
-    cur.x += (target.x - cur.x) * 0.06;
-    cur.y += (target.y - cur.y) * 0.06;
+    // decaimento/suavização por tempo (não por frame), para o movimento
+    // continuar igual a 30fps ao que era a 60fps
+    const frames = dt * 60;
+    agitation *= Math.pow(0.96, frames);
+    const ease = 1 - Math.pow(1 - 0.06, frames);
+    cur.x += (target.x - cur.x) * ease;
+    cur.y += (target.y - cur.y) * ease;
 
     uniforms.uTime.value = time;
     uniforms.uAmp.value = 0.085 + agitation * 0.07;
