@@ -8,7 +8,8 @@ export const PERFIL = {
   nome: 'Matheus Augusto',
   atuacao: 'Dev Web Freelancer',
   formacao: 'ADS · Unicesumar',
-  foto: './foto.jpeg',
+  // Endereço completo: um caminho relativo quebra quando se abre /painel sem a barra final.
+  foto: `${import.meta.env.BASE_URL}foto.jpeg`,
   sobre:
     'Estudante de Análise e Desenvolvimento de Sistemas na Unicesumar e desenvolvedor web freelancer. Minha missão é traduzir as necessidades de um negócio em interfaces bonitas, rápidas e que transmitam profissionalismo.',
   telefone: '(44) 99907-1031',
