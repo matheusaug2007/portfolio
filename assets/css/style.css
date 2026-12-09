@@ -1859,6 +1859,9 @@ footer {
    content.js usa o atributo [hidden]; theme-init.js usa as classes hide-* (lembradas da última visita)
    para a seção nem aparecer antes de o Supabase responder. */
 [data-section][hidden] { display: none !important; }
+
+/* Texto apagado no painel (content.js): o elemento some em vez de mostrar o texto antigo do HTML. */
+.content-empty { display: none !important; }
 html.hide-hero_terminal [data-section="hero_terminal"],
 html.hide-marquee [data-section="marquee"],
 html.hide-about [data-section="about"],

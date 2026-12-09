@@ -150,10 +150,58 @@
     node.replaceChildren(frag);
   }
 
+  // Nome: capa (letra por letra), logos e texto alternativo da foto.
+  // Só refaz a capa quando o nome é outro: com o mesmo nome o HTML fica como está.
+  function applyName(full) {
+    const words = full.split(/\s+/);
+    const first = words[0];
+    // A capa tem duas linhas: primeiro e último nome. O nome completo fica no aria-label.
+    const parts = words.length > 1 ? [first, words[words.length - 1]] : [first];
+
+    const h1 = document.querySelector('.hero-name');
+    const line = h1 && h1.querySelector('.hn-line');
+    if (h1 && line) {
+      h1.setAttribute('aria-label', full);
+      const wanted = parts.join(' ').toLocaleUpperCase('pt-BR');
+      const current = Array.from(h1.querySelectorAll('.hn-word')).map((w) => w.textContent).join(' ');
+      if (current !== wanted) {
+        const frag = document.createDocumentFragment();
+        parts.forEach((word, w) => {
+          if (w) frag.appendChild(document.createTextNode(' '));
+          const box = el('span', 'hn-word');
+          Array.from(word.toLocaleUpperCase('pt-BR')).forEach((ch, i) => {
+            const s = el('span', 'hn-ch', ch);
+            // a segunda palavra começa um pouco depois, como no HTML original
+            s.style.setProperty('--i', String((w ? 4 : 0) + i));
+            box.appendChild(s);
+          });
+          frag.appendChild(box);
+        });
+        line.replaceChildren(frag);
+        // O tamanho do nome foi pensado para palavras de até 7 letras
+        const longest = Math.max(...parts.map((p) => Array.from(p).length));
+        h1.style.fontSize = longest > 7 ? 7 / longest + 'em' : '';
+      }
+    }
+
+    document.querySelectorAll('a.logo').forEach((a) => {
+      const text = Array.from(a.childNodes).find((n) => n.nodeType === 3);
+      if (text) text.nodeValue = first;
+    });
+
+    const photo = document.querySelector('img.about-photo');
+    if (photo) photo.alt = 'Foto de ' + full + ', desenvolvedor web';
+  }
+
   function applyContent(c) {
+    if (typeof c.nome === 'string' && c.nome.trim()) applyName(c.nome.trim().slice(0, 60));
+
     document.querySelectorAll('[data-content]').forEach((n) => {
       const v = c[n.dataset.content];
-      if (typeof v !== 'string' || v === '') return;
+      if (typeof v !== 'string') return;
+      // Texto apagado no painel some do site (antes aparecia o texto antigo do HTML).
+      n.classList.toggle('content-empty', v === '');
+      if (v === '') return;
       if (n.dataset.rich) rich(n, v, n.dataset.rich);
       else n.textContent = v;
     });
@@ -195,6 +243,8 @@
     // Textos do botão "Ler mais / Ler menos" (script.js alterna entre os dois)
     const more = document.getElementById('aboutMore');
     if (more) {
+      // Sem o segundo parágrafo, não há o que "ler mais"
+      if (typeof c.about_p2 === 'string') more.classList.toggle('content-empty', c.about_p2 === '');
       if (c.about_more) more.dataset.more = c.about_more;
       if (c.about_less) more.dataset.less = c.about_less;
       if (more.getAttribute('aria-expanded') === 'true' && c.about_less) {
