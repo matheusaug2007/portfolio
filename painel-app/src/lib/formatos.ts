@@ -1,0 +1,92 @@
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+
+function paraISO(data: Date) {
+  const mes = String(data.getMonth() + 1).padStart(2, '0')
+  const dia = String(data.getDate()).padStart(2, '0')
+  return `${data.getFullYear()}-${mes}-${dia}`
+}
+
+export const hoje = () => paraISO(new Date())
+
+export function somarDias(dias: number) {
+  const data = new Date()
+  data.setDate(data.getDate() + dias)
+  return paraISO(data)
+}
+
+const meioDia = (iso: string) => new Date(`${iso}T12:00:00`).getTime()
+
+export const diasAte = (iso: string) => Math.round((meioDia(iso) - meioDia(hoje())) / 86_400_000)
+
+export const diaEMes = (iso: string) => `${Number(iso.slice(8))} ${MESES[Number(iso.slice(5, 7)) - 1]}`
+
+const NOMES_MES = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+]
+
+/** `mes` no formato "2026-12". */
+export function nomeDoMes(mes: string) {
+  const nome = NOMES_MES[Number(mes.slice(5, 7)) - 1]
+  return `${nome[0].toUpperCase()}${nome.slice(1)} ${mes.slice(0, 4)}`
+}
+
+export const porExtenso = (iso: string) => `${Number(iso.slice(8))} de ${NOMES_MES[Number(iso.slice(5, 7)) - 1]}`
+
+export const somarMeses = (mes: string, quantos: number) =>
+  paraISO(new Date(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)) - 1 + quantos, 1)).slice(0, 7)
+
+/** Seis semanas começando no domingo, para o calendário não mudar de altura. */
+export function celulasDoMes(mes: string): (string | null)[] {
+  const ano = Number(mes.slice(0, 4))
+  const numero = Number(mes.slice(5, 7))
+  const vazias = new Date(ano, numero - 1, 1).getDay()
+  const total = new Date(ano, numero, 0).getDate()
+  return Array.from({ length: 42 }, (_, i) => {
+    const dia = i - vazias + 1
+    return dia >= 1 && dia <= total ? `${mes}-${String(dia).padStart(2, '0')}` : null
+  })
+}
+
+export function dataCurta(iso: string) {
+  const ano = iso.slice(0, 4) === hoje().slice(0, 4) ? '' : ` ${iso.slice(0, 4)}`
+  return `${diaEMes(iso)}${ano}`
+}
+
+export function quando(iso: string) {
+  const dias = diasAte(iso)
+  if (dias === 0) return 'hoje'
+  if (dias === 1) return 'amanhã'
+  if (dias === -1) return 'ontem'
+  return dias > 0 ? `em ${dias} dias` : `há ${-dias} dias`
+}
+
+export function urgencia(iso: string): 'atrasado' | 'perto' | 'folga' {
+  const dias = diasAte(iso)
+  if (dias < 0) return 'atrasado'
+  return dias <= 7 ? 'perto' : 'folga'
+}
+
+export function moeda(valor: number) {
+  const casas = Number.isInteger(valor) ? 0 : 2
+  return valor.toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: casas,
+    maximumFractionDigits: casas,
+  })
+}
+
+/** Aceita "1.200,50", "1200,5", "1200.50" e "1.200". */
+export function lerValor(texto: string) {
+  const limpo = texto.replace(/[^\d.,]/g, '')
+  if (limpo.includes(',')) return Number(limpo.replace(/\./g, '').replace(',', '.'))
+  if (/\.\d{1,2}$/.test(limpo)) return Number(limpo)
+  return Number(limpo.replace(/\./g, ''))
+}
+
+export const semAcento = (texto: string) =>
+  texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+// crypto.randomUUID não existe em http na rede local (teste pelo celular).
+export const novoId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`
