@@ -1,6 +1,6 @@
 import { Search, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Abas } from '../componentes/Abas'
 import { useAvisar } from '../componentes/Avisos'
 import { Escolhas } from '../componentes/Escolhas'
@@ -146,7 +146,14 @@ export function Projetos() {
         )}
       </div>
 
-      {visiveis.length === 0 ? (
+      {trabalhos.length === 0 ? (
+        <div className="vazio">
+          <h2>Nenhum projeto</h2>
+          <Link to="/novo" className="botao">
+            Novo projeto
+          </Link>
+        </div>
+      ) : visiveis.length === 0 ? (
         <div className="vazio">
           <h2>Nenhum projeto</h2>
           <button type="button" className="botao botao-contorno" onClick={() => setFiltros({}, { replace: true })}>

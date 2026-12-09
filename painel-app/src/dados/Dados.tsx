@@ -1,16 +1,39 @@
-// Fase 1: os dados vivem só na memória e voltam ao exemplo quando a página recarrega.
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+// A tela muda na hora e o banco é gravado logo atrás, uma operação por vez.
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useAvisar } from '../componentes/Avisos'
+import { Espera } from '../componentes/Espera'
 import { hoje, novoId } from '../lib/formatos'
-import { clientesExemplo, cobrancasExemplo, conversasExemplo, trabalhosExemplo } from './exemplo'
-import { STATUS, type Cliente, type Cobranca, type Conversa, type Status, type Trabalho } from './tipos'
+import { supabase } from '../lib/supabase'
+import type { Cliente, Cobranca, Conversa, Status, Trabalho } from './tipos'
 
-export type NovoTrabalho = Omit<Trabalho, 'id' | 'atualizado_em'>
+export type NovoTrabalho = Omit<Trabalho, 'id' | 'posicao' | 'atualizado_em'>
 
-interface Dados {
+// Só estas colunas são gravadas pelo formulário. O resto é do banco ou do arraste.
+const COLUNAS = [
+  'nome',
+  'icone',
+  'tipos',
+  'status',
+  'cliente_id',
+  'link_site',
+  'link_repositorio',
+  'hospedagem',
+  'proximo_passo',
+  'prazo',
+  'observacoes',
+] as const
+
+const soColunas = (dados: Partial<NovoTrabalho>) =>
+  Object.fromEntries(COLUNAS.filter((c) => c in dados).map((c) => [c, dados[c]])) as Partial<NovoTrabalho>
+
+interface Base {
   clientes: Cliente[]
   trabalhos: Trabalho[]
   conversas: Conversa[]
   cobrancas: Cobranca[]
+}
+
+interface Dados extends Base {
   criarTrabalho: (dados: NovoTrabalho) => string
   atualizarTrabalho: (id: string, mudancas: Partial<NovoTrabalho>) => void
   /** Põe esses projetos na ordem dada, sem mexer nos outros, e pode trocar o status de um. */
@@ -22,68 +45,162 @@ interface Dados {
   alternarPagamento: (id: string) => void
 }
 
+async function carregar(): Promise<Base> {
+  const [clientes, trabalhos, conversas, cobrancas] = await Promise.all([
+    supabase.from('clientes').select('*').order('nome'),
+    supabase.from('trabalhos').select('*').order('posicao').order('atualizado_em', { ascending: false }),
+    supabase.from('conversas').select('*').order('data', { ascending: false }),
+    supabase.from('cobrancas').select('*'),
+  ])
+  const erro = clientes.error ?? trabalhos.error ?? conversas.error ?? cobrancas.error
+  if (erro) throw erro
+  return {
+    clientes: clientes.data as Cliente[],
+    trabalhos: trabalhos.data as Trabalho[],
+    conversas: conversas.data as Conversa[],
+    cobrancas: cobrancas.data as Cobranca[],
+  }
+}
+
+const trocar = <T extends { id: string }>(lista: T[], id: string, mudancas: Partial<NoInfer<T>>) =>
+  lista.map((item) => (item.id === id ? { ...item, ...mudancas } : item))
+
 const Contexto = createContext<Dados | null>(null)
 
 export function ProvedorDados({ children }: { children: ReactNode }) {
-  const [clientes, setClientes] = useState(clientesExemplo)
-  // A ordem da lista é a ordem dos cartões. Começa por status e prazo, e o arraste muda.
-  const [trabalhos, setTrabalhos] = useState(() =>
-    [...trabalhosExemplo].sort(
-      (a, b) =>
-        STATUS.indexOf(a.status) - STATUS.indexOf(b.status) || (a.prazo ?? '9').localeCompare(b.prazo ?? '9'),
-    ),
-  )
-  const [conversas, setConversas] = useState(conversasExemplo)
-  const [cobrancas, setCobrancas] = useState(cobrancasExemplo)
+  const avisar = useAvisar()
+  const [base, setBase] = useState<Base | null>(null)
+  const [falhou, setFalhou] = useState(false)
+  // Cópia sempre atual: o "Desfazer" é chamado depois que a tela já mudou.
+  const atual = useRef<Base>({ clientes: [], trabalhos: [], conversas: [], cobrancas: [] })
+  const fila = useRef(Promise.resolve())
+  const pendentes = useRef(0)
+  const gravacoes = useRef(0)
 
-  const valor = useMemo<Dados>(
-    () => ({
-      clientes,
-      trabalhos,
-      conversas,
-      cobrancas,
+  const recarregar = useCallback(async () => {
+    setFalhou(false)
+    try {
+      for (;;) {
+        await fila.current
+        const antes = gravacoes.current
+        const nova = await carregar()
+        // Se algo foi gravado enquanto carregava, o que veio já está velho.
+        if (antes !== gravacoes.current) continue
+        atual.current = nova
+        setBase(nova)
+        return
+      }
+    } catch (erro) {
+      console.error(erro)
+      setFalhou(true)
+    }
+  }, [])
+
+  useEffect(() => {
+    recarregar()
+    // Ao voltar para o painel, busca o que mudou em outro aparelho.
+    const aoVoltar = () => document.visibilityState === 'visible' && recarregar()
+    // Fechar a página no meio de uma gravação pede confirmação.
+    const aoSair = (evento: BeforeUnloadEvent) => pendentes.current > 0 && evento.preventDefault()
+    document.addEventListener('visibilitychange', aoVoltar)
+    window.addEventListener('beforeunload', aoSair)
+    return () => {
+      document.removeEventListener('visibilitychange', aoVoltar)
+      window.removeEventListener('beforeunload', aoSair)
+    }
+  }, [recarregar])
+
+  const acoes = useMemo(() => {
+    function mudar(mudancas: Partial<Base>) {
+      atual.current = { ...atual.current, ...mudancas }
+      setBase(atual.current)
+    }
+
+    function gravar(operacao: () => PromiseLike<{ error: unknown }>) {
+      gravacoes.current++
+      pendentes.current++
+      fila.current = fila.current.then(async () => {
+        try {
+          const { error } = await operacao()
+          if (error) throw error
+        } catch (erro) {
+          console.error(erro)
+          avisar('Não foi possível salvar', undefined, true)
+          recarregar()
+        } finally {
+          pendentes.current--
+        }
+      })
+    }
+
+    const acoes: Omit<Dados, keyof Base> = {
       criarTrabalho(dados) {
         const id = novoId()
-        setTrabalhos((lista) => [{ ...dados, id, atualizado_em: hoje() }, ...lista])
+        // Projeto novo entra na frente.
+        const posicao = Math.min(1, ...atual.current.trabalhos.map((t) => t.posicao)) - 1
+        const campos = soColunas(dados) as NovoTrabalho
+        const novo = { ...campos, id, posicao, atualizado_em: new Date().toISOString() }
+        mudar({ trabalhos: [novo, ...atual.current.trabalhos] })
+        gravar(() => supabase.from('trabalhos').insert({ ...campos, id, posicao }))
         return id
       },
       atualizarTrabalho(id, mudancas) {
-        setTrabalhos((lista) =>
-          lista.map((t) => (t.id === id ? { ...t, ...mudancas, atualizado_em: hoje() } : t)),
-        )
+        const campos = soColunas(mudancas)
+        mudar({ trabalhos: trocar(atual.current.trabalhos, id, campos) })
+        gravar(() => supabase.from('trabalhos').update(campos).eq('id', id))
       },
       reorganizar(ids, mudanca) {
-        setTrabalhos((lista) => {
-          const fila = ids.map((id) => lista.find((t) => t.id === id)!)
-          let proximo = 0
-          return lista
-            .map((t) => (ids.includes(t.id) ? fila[proximo++] : t))
-            .map((t) => (t.id === mudanca?.id ? { ...t, status: mudanca.status, atualizado_em: hoje() } : t))
-        })
+        const lista = atual.current.trabalhos
+        const fixos = ids.filter((id) => lista.some((t) => t.id === id))
+        const naOrdem = fixos.map((id) => lista.find((t) => t.id === id)!)
+        let proximo = 0
+        const nova = lista
+          .map((t) => (fixos.includes(t.id) ? naOrdem[proximo++] : t))
+          .map((t, i) => ({
+            ...t,
+            posicao: i + 1,
+            status: t.id === mudanca?.id ? mudanca.status : t.status,
+          }))
+        mudar({ trabalhos: nova })
+        if (mudanca) {
+          gravar(() => supabase.from('trabalhos').update({ status: mudanca.status }).eq('id', mudanca.id))
+        }
+        gravar(() => supabase.rpc('ordenar_trabalhos', { ids: nova.map((t) => t.id) }))
       },
       criarCliente(dados) {
         const id = novoId()
-        setClientes((lista) => [...lista, { ...dados, id }])
+        mudar({ clientes: [...atual.current.clientes, { ...dados, id }] })
+        gravar(() => supabase.from('clientes').insert({ ...dados, id }))
         return id
       },
       atualizarCliente(id, mudancas) {
-        setClientes((lista) => lista.map((c) => (c.id === id ? { ...c, ...mudancas } : c)))
+        mudar({ clientes: trocar(atual.current.clientes, id, mudancas) })
+        gravar(() => supabase.from('clientes').update(mudancas).eq('id', id))
       },
       criarConversa(dados) {
-        setConversas((lista) => [{ ...dados, id: novoId() }, ...lista])
+        const conversa = { ...dados, id: novoId() }
+        mudar({ conversas: [conversa, ...atual.current.conversas] })
+        gravar(() => supabase.from('conversas').insert(conversa))
       },
       criarCobranca(dados) {
-        setCobrancas((lista) => [...lista, { ...dados, id: novoId(), pago_em: null }])
+        const cobranca = { ...dados, id: novoId(), pago_em: null }
+        mudar({ cobrancas: [...atual.current.cobrancas, cobranca] })
+        gravar(() => supabase.from('cobrancas').insert(cobranca))
       },
       alternarPagamento(id) {
-        setCobrancas((lista) =>
-          lista.map((c) => (c.id === id ? { ...c, pago_em: c.pago_em ? null : hoje() } : c)),
-        )
+        const cobranca = atual.current.cobrancas.find((c) => c.id === id)
+        if (!cobranca) return
+        const pago_em = cobranca.pago_em ? null : hoje()
+        mudar({ cobrancas: trocar(atual.current.cobrancas, id, { pago_em }) })
+        gravar(() => supabase.from('cobrancas').update({ pago_em }).eq('id', id))
       },
-    }),
-    [clientes, trabalhos, conversas, cobrancas],
-  )
+    }
+    return acoes
+  }, [avisar, recarregar])
 
+  const valor = useMemo(() => base && { ...base, ...acoes }, [base, acoes])
+
+  if (!valor) return <Espera falhou={falhou} tentar={recarregar} />
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>
 }
 

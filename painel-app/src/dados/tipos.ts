@@ -1,4 +1,4 @@
-// Os nomes dos campos são os mesmos das tabelas previstas para a fase 2.
+// Os nomes dos campos são os mesmos das colunas no banco (ver migracoes/).
 
 export const TIPOS = ['cliente', 'profissional', 'pessoal', 'faculdade', 'igreja', 'modelo'] as const
 export type Tipo = (typeof TIPOS)[number]
@@ -52,6 +52,8 @@ export interface Trabalho {
   proximo_passo: string
   prazo: string | null
   observacoes: string
+  /** Ordem dos cartões. */
+  posicao: number
   atualizado_em: string
 }
 

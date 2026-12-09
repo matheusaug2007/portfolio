@@ -1,12 +1,23 @@
 import { motion } from 'motion/react'
-import type { FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Marca } from '../componentes/Marca'
 import { entrada } from '../lib/movimento'
+import { supabase } from '../lib/supabase'
 
-export function Entrar({ entrar }: { entrar: () => void }) {
-  function enviar(evento: FormEvent) {
+export function Entrar() {
+  const [email, setEmail] = useState('')
+  const [senha, setSenha] = useState('')
+  const [erro, setErro] = useState('')
+  const [enviando, setEnviando] = useState(false)
+
+  async function enviar(evento: FormEvent) {
     evento.preventDefault()
-    entrar() // Fase 1: sem verificação. O login de verdade chega na fase 2.
+    setErro('')
+    setEnviando(true)
+    // Dando certo, quem troca de tela é o aviso de sessão em main.tsx.
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: senha })
+    setEnviando(false)
+    if (error) setErro(error.code === 'invalid_credentials' ? 'E-mail ou senha incorretos' : 'Não foi possível entrar')
   }
 
   const em = (ordem: number) => ({ variants: entrada, custom: ordem * 2 })
@@ -25,6 +36,9 @@ export function Entrar({ entrar }: { entrar: () => void }) {
           placeholder="E-mail"
           aria-label="E-mail"
           autoComplete="username"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
         />
         <motion.input
           {...em(3)}
@@ -33,9 +47,17 @@ export function Entrar({ entrar }: { entrar: () => void }) {
           placeholder="Senha"
           aria-label="Senha"
           autoComplete="current-password"
+          value={senha}
+          onChange={(e) => setSenha(e.target.value)}
+          required
         />
-        <motion.button {...em(4)} type="submit" className="botao">
-          Entrar
+        {erro && (
+          <p className="entrar-erro" role="alert">
+            {erro}
+          </p>
+        )}
+        <motion.button {...em(4)} type="submit" className="botao" disabled={enviando}>
+          {enviando ? 'Entrando…' : 'Entrar'}
         </motion.button>
       </motion.form>
     </main>

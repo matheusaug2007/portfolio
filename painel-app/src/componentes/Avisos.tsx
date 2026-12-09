@@ -1,5 +1,5 @@
 // Aviso de confirmação, com "Desfazer" em contagem regressiva (adaptado do Timed Undo Action).
-import { Check, Undo2 } from 'lucide-react'
+import { Check, TriangleAlert, Undo2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 
@@ -7,9 +7,10 @@ interface Aviso {
   id: number
   texto: string
   desfazer?: () => void
+  erro?: boolean
 }
 
-type Avisar = (texto: string, desfazer?: () => void) => void
+type Avisar = (texto: string, desfazer?: () => void, erro?: boolean) => void
 
 const Contexto = createContext<Avisar>(() => {})
 export const useAvisar = () => useContext(Contexto)
@@ -19,7 +20,10 @@ let proximo = 0
 export function ProvedorAvisos({ children }: { children: ReactNode }) {
   const [aviso, setAviso] = useState<Aviso | null>(null)
 
-  const avisar = useCallback<Avisar>((texto, desfazer) => setAviso({ id: ++proximo, texto, desfazer }), [])
+  const avisar = useCallback<Avisar>(
+    (texto, desfazer, erro) => setAviso({ id: ++proximo, texto, desfazer, erro }),
+    [],
+  )
   // Só fecha o próprio aviso: o que está saindo não pode levar o novo junto.
   const fechar = useCallback((id: number) => setAviso((atual) => (atual?.id === id ? null : atual)), [])
 
@@ -34,7 +38,7 @@ export function ProvedorAvisos({ children }: { children: ReactNode }) {
 }
 
 function Caixa({ aviso, fechar }: { aviso: Aviso; fechar: (id: number) => void }) {
-  const [segundos, setSegundos] = useState(aviso.desfazer ? 5 : 3)
+  const [segundos, setSegundos] = useState(aviso.desfazer ? 5 : aviso.erro ? 6 : 3)
 
   useEffect(() => {
     const espera = setTimeout(
@@ -52,7 +56,7 @@ function Caixa({ aviso, fechar }: { aviso: Aviso; fechar: (id: number) => void }
       exit={{ opacity: 0, y: 8, scale: 0.95 }}
       transition={{ type: 'spring', stiffness: 250, damping: 22 }}
     >
-      <Check size={17} />
+      {aviso.erro ? <TriangleAlert size={17} /> : <Check size={17} />}
       <span className="aviso-texto">{aviso.texto}</span>
       {aviso.desfazer && (
         <button

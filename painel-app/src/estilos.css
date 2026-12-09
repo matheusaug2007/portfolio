@@ -1293,6 +1293,22 @@ body:has(dialog[open]) {
   font-size: 44px;
 }
 
+.entrar-erro {
+  color: var(--atraso);
+  font-size: 14px;
+  text-align: center;
+}
+
+.espera .marca {
+  animation: pulsar 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes pulsar {
+  to {
+    opacity: 0.3;
+  }
+}
+
 /* ---------- Calendário ---------- */
 
 .seletor-data {

@@ -1,11 +1,14 @@
+import type { Session } from '@supabase/supabase-js'
 import { MotionConfig } from 'motion/react'
-import { StrictMode, useState } from 'react'
+import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Navigate, Route, Routes } from 'react-router'
 import { ProvedorAvisos } from './componentes/Avisos'
 import { Casca } from './componentes/Casca'
+import { Espera } from './componentes/Espera'
 import { ProvedorDados } from './dados/Dados'
 import './estilos.css'
+import { sair, supabase } from './lib/supabase'
 import { TelaCalendario } from './telas/Calendario'
 import { Conta } from './telas/Conta'
 import { Entrar } from './telas/Entrar'
@@ -14,24 +17,24 @@ import { Inicio } from './telas/Inicio'
 import { Projeto } from './telas/Projeto'
 import { Projetos } from './telas/Projetos'
 
-const CHAVE = 'painel-entrou'
-
 function App() {
-  const [entrou, setEntrou] = useState(() => sessionStorage.getItem(CHAVE) === 'sim')
+  // undefined: ainda conferindo se há uma sessão guardada.
+  const [sessao, setSessao] = useState<Session | null | undefined>(undefined)
 
-  function mudarSessao(valor: boolean) {
-    if (valor) sessionStorage.setItem(CHAVE, 'sim')
-    else sessionStorage.removeItem(CHAVE)
-    setEntrou(valor)
-  }
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_evento, nova) => setSessao(nova))
+    return () => data.subscription.unsubscribe()
+  }, [])
 
-  if (!entrou) return <Entrar entrar={() => mudarSessao(true)} />
+  if (sessao === undefined) return <Espera />
+  // Sem sessão nada é montado nem buscado: só a tela de entrada.
+  if (!sessao) return <Entrar />
 
   return (
-    <ProvedorDados>
-      <ProvedorAvisos>
+    <ProvedorAvisos>
+      <ProvedorDados key={sessao.user.id}>
         <Routes>
-          <Route element={<Casca sair={() => mudarSessao(false)} />}>
+          <Route element={<Casca sair={sair} />}>
             <Route index element={<Inicio />} />
             <Route path="projetos" element={<Projetos />} />
             <Route path="calendario" element={<TelaCalendario />} />
@@ -42,8 +45,8 @@ function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
-      </ProvedorAvisos>
-    </ProvedorDados>
+      </ProvedorDados>
+    </ProvedorAvisos>
   )
 }
 
