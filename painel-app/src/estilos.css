@@ -1293,6 +1293,185 @@ body:has(dialog[open]) {
   font-size: 44px;
 }
 
+/* ---------- Edição (Conta) ---------- */
+
+.espera {
+  display: grid;
+  place-content: center;
+  min-height: 200px;
+}
+
+.girar {
+  animation: girar 0.8s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.campo-bloco {
+  flex: 1;
+  min-width: 0;
+}
+
+.erro-campo {
+  margin-top: 6px;
+  color: var(--atraso);
+  font-size: 13px;
+}
+
+.campo[aria-invalid='true'] {
+  border-color: var(--atraso);
+}
+
+.bloco .campo-bloco + .campo-bloco {
+  margin-top: 0;
+}
+
+.bloco > .campo-bloco {
+  flex: none;
+}
+
+.perfil-foto {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: var(--elevado);
+  color: var(--suave);
+}
+
+.perfil-foto img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.perfil-foto-camera {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-content: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--fundo);
+  border-radius: 50%;
+  background: var(--texto);
+  color: var(--fundo);
+}
+
+.perfil-campos {
+  flex: 1;
+}
+
+.perfil-campos .campo-nome {
+  min-height: 50px;
+  font-size: 20px;
+}
+
+.campo-linha .campo {
+  min-height: 46px;
+  padding: 10px 14px;
+}
+
+.contato > span.desligado {
+  flex: none;
+  overflow: visible;
+  opacity: 0.3;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 38px;
+  padding: 0 6px 0 14px;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  background: var(--elevado);
+}
+
+.chip button {
+  display: grid;
+  place-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--suave);
+}
+
+.chips-novo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.com-barra-salvar {
+  padding-bottom: 90px;
+}
+
+.barra-salvar {
+  position: fixed;
+  z-index: 15;
+  inset: auto 0 calc(var(--barra-altura) + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 18px;
+  background: rgb(0 0 0 / 0.92);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid var(--linha);
+}
+
+.botao-salvar {
+  position: relative;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.botao-salvar > span,
+.botao-salvar > svg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+.botao-salvar > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.botao-salvar:disabled {
+  opacity: 1;
+}
+
+.botao-perigo {
+  border-color: var(--atraso);
+  background: var(--atraso);
+  color: var(--fundo);
+}
+
+.avatar-vazio {
+  background: var(--elevado);
+}
+
 .entrar-erro {
   color: var(--atraso);
   font-size: 14px;
@@ -1829,6 +2008,39 @@ body:has(dialog[open]) {
     .painel[open] {
       translate: 0 -8px;
       opacity: 0;
+    }
+  }
+
+  .barra-salvar {
+    inset: auto 0 0 232px;
+    justify-content: flex-end;
+    padding: 14px 44px;
+  }
+
+  /* A confirmação fica no meio da tela, com o fundo escurecido. */
+  .painel-confirmar {
+    inset: 0;
+    width: 400px;
+    height: fit-content;
+    margin: auto;
+    translate: 0 8px;
+  }
+
+  .painel-confirmar[open] {
+    translate: 0 0;
+  }
+
+  .painel-confirmar[open]::backdrop {
+    background: rgb(0 0 0 / 0.7);
+  }
+
+  @starting-style {
+    .painel-confirmar[open] {
+      translate: 0 8px;
+    }
+
+    .painel-confirmar[open]::backdrop {
+      background: transparent;
     }
   }
 

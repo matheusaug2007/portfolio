@@ -2,8 +2,8 @@ import { CalendarDays, House, Layers, Plus } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
-import { PERFIL } from '../dados/perfil'
 import { MOLA_ABA } from '../lib/movimento'
+import { enderecoDaFoto, usePerfil } from '../perfil/Perfil'
 import { Marca } from './Marca'
 
 const INICIO = { para: '/', nome: 'Início', Icone: House }
@@ -44,7 +44,12 @@ export function Casca({ sair }: { sair: () => void }) {
     </NavLink>
   )
 
-  const foto = <img className="avatar" src={PERFIL.foto} alt="" width="24" height="24" />
+  const { perfil } = usePerfil()
+  const foto = perfil?.foto ? (
+    <img className="avatar" src={enderecoDaFoto(perfil.foto)} alt="" width="24" height="24" />
+  ) : (
+    <span className="avatar avatar-vazio" aria-hidden="true" />
+  )
 
   return (
     <div className="casca">
