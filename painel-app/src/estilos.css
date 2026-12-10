@@ -349,6 +349,49 @@ h2 {
   background: var(--cor);
 }
 
+/* ---------- Site no ar ---------- */
+
+.ok {
+  --cor: var(--ativo);
+}
+
+.atencao {
+  --cor: var(--pausado);
+}
+
+.erro {
+  --cor: var(--atraso);
+}
+
+.sem_dados {
+  --cor: var(--arquivado);
+}
+
+.selo-site {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  color: var(--suave);
+  font-size: 13px;
+}
+
+/* No cartão, a situação e o selo ficam juntos à direita. */
+.cartao-topo .situacao {
+  margin-left: auto;
+}
+
+.manutencao-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.manutencao-linha small {
+  color: var(--suave);
+}
+
 .situacao {
   display: inline-flex;
   align-items: center;
