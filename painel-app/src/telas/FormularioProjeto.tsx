@@ -24,6 +24,7 @@ const VAZIO: NovoTrabalho = {
   proximo_passo: '',
   prazo: null,
   observacoes: '',
+  monitorar: false,
 }
 
 export function FormularioProjeto() {
@@ -215,6 +216,19 @@ export function FormularioProjeto() {
             opcoes={HOSPEDAGENS.map((h) => ({ valor: h as string, rotulo: h }))}
             marcadas={[campos.hospedagem]}
             aoTocar={(h) => mudar({ hospedagem: h === campos.hospedagem ? '' : h })}
+          />
+        </fieldset>
+        <fieldset>
+          <legend>Monitorar site</legend>
+          <Escolhas
+            nome="Monitorar site"
+            unica
+            opcoes={[
+              { valor: 'sim', rotulo: 'Sim' },
+              { valor: 'nao', rotulo: 'Não' },
+            ]}
+            marcadas={[campos.monitorar ? 'sim' : 'nao']}
+            aoTocar={(valor) => mudar({ monitorar: valor === 'sim' })}
           />
         </fieldset>
         <fieldset>

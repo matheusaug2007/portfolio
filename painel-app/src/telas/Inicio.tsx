@@ -1,3 +1,4 @@
+import { Globe } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
@@ -15,7 +16,12 @@ const NUMEROS = [
 ] as const
 
 export function Inicio() {
-  const { trabalhos, cobrancas } = useDados()
+  const { trabalhos, cobrancas, verificacoes } = useDados()
+  // Projeto com o monitoramento desligado fica de fora, mesmo com um erro antigo gravado.
+  const foraDoAr = trabalhos.flatMap((trabalho) => {
+    const site = verificacoes.find((v) => v.trabalho_id === trabalho.id && v.tipo === 'site')
+    return trabalho.monitorar && site?.estado === 'erro' ? [{ trabalho, detalhe: site.detalhe }] : []
+  })
 
   // O mais urgente vira o destaque e não se repete na agenda.
   const [destaque, ...resto] = montarAgenda(trabalhos, cobrancas)
@@ -49,6 +55,26 @@ export function Inicio() {
           </strong>
         </Link>
       </div>
+
+      {foraDoAr.length > 0 && (
+        <section className="agenda">
+          <h2 className="prazo atrasado">Site fora do ar</h2>
+          <ul>
+            {foraDoAr.map(({ trabalho, detalhe }, indice) => (
+              <motion.li key={trabalho.id} variants={entrada} custom={indice} initial="fora" animate="dentro">
+                <Link to={`/projeto/${trabalho.id}`} className="item item-passo">
+                  <span className="item-data">
+                    <span className="ponto erro" />
+                  </span>
+                  <Globe size={16} aria-hidden />
+                  <strong className="item-projeto">{trabalho.nome}</strong>
+                  <span className="item-texto">{detalhe}</span>
+                </Link>
+              </motion.li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {!destaque && <p className="vazio-linha">Nada pendente</p>}
 
