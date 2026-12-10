@@ -664,91 +664,209 @@ h2 {
   border-bottom: 0;
 }
 
-.sites-grade {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  gap: 12px;
-  margin-top: 12px;
+.sites-resumo {
+  margin: 12px 0;
+  color: var(--suave);
 }
 
-.sites-grade li {
+.sites-resumo strong {
+  color: var(--texto);
+  font-weight: 700;
+}
+
+.sites-painel {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
 }
 
-/* Na grade não há a divisória das listas da agenda. */
-.sites .sites-grade li + li {
+.sites-lista {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+/* Aqui não há a divisória das listas da agenda. */
+.sites .sites-lista li + li {
   border-top: 0;
 }
 
-.cartao-site {
-  position: relative;
+.site-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  text-align: left;
+}
+
+.site-item:hover {
+  background: var(--superficie);
+}
+
+.site-item[aria-pressed='true'] {
+  border-color: var(--linha-forte);
+  background: var(--elevado);
+}
+
+.site-nome {
+  margin-right: auto;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.site-valor {
+  flex: none;
+  color: var(--suave);
+  font-size: 13px;
+}
+
+/* Quando há problema, o texto também ganha a cor do estado. */
+.site-valor.atencao,
+.site-valor.erro {
+  color: var(--cor);
+  font-weight: 600;
+}
+
+.site-detalhe {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
   min-width: 0;
-  padding: 18px;
+  padding: 20px;
   border: 1px solid var(--linha);
   border-radius: 20px;
   background: var(--superficie);
 }
 
-.cartao-site:hover,
-.cartao-site:focus-within {
-  border-color: var(--linha-forte);
+/* No celular, o detalhe abre logo abaixo do nome. */
+.sites-lista .site-detalhe {
+  margin: 4px 0 8px;
 }
 
-.cartao-site header {
+/* O nome e o estado já estão na linha de cima. */
+.sites-lista .site-detalhe header {
+  display: none;
+}
+
+.site-detalhe header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
-.cartao-site h3 {
+.site-detalhe h3 {
   min-width: 0;
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 650;
   overflow-wrap: anywhere;
 }
 
-/* O toque em qualquer parte do cartão abre o projeto. */
-.cartao-site h3 a::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-
-.cartao-site-tempo {
+.site-tempo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
   color: var(--suave);
 }
 
-.cartao-site-tempo strong {
+.site-tempo strong {
   color: var(--texto);
-  font-size: 34px;
+  font-size: 46px;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.035em;
   line-height: 1.1;
 }
 
-.cartao-site-tempo small {
-  margin-left: 6px;
+.site-tempo small {
+  font-size: 14px;
+}
+
+.site-sem-tempo {
+  color: var(--texto);
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 51px;
+}
+
+.site-detalhe .grafico-grande {
+  height: 150px;
+}
+
+.site-detalhe .grafico-vazio.grafico-grande {
+  height: 172px;
+}
+
+.site-detalhe footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--linha);
   font-size: 13px;
 }
 
-.cartao-site-sem-tempo {
-  color: var(--texto);
-  font-size: 20px;
-  font-weight: 650;
-  line-height: 37px;
+.site-detalhe footer span {
+  margin-right: auto;
+  color: var(--suave);
 }
 
-.cartao-site-hora {
-  margin-top: auto;
+.site-detalhe footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.site-detalhe footer a:hover {
+  text-decoration: underline;
+}
+
+@media (min-width: 900px) {
+  .sites-painel {
+    grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  }
+}
+
+.tempo-no-ar {
+  display: grid;
+  gap: 6px;
+}
+
+.tempo-no-ar p,
+.tempo-no-ar small {
   color: var(--suave);
+}
+
+.tempo-no-ar strong {
+  color: var(--texto);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.tempo-no-ar small {
   font-size: 12px;
+}
+
+.tempo-riscos {
+  display: flex;
+  gap: 2px;
+  height: 22px;
+}
+
+/* Com poucas conferências, cada risco não passa de uma largura de risco. */
+.tempo-riscos span {
+  flex: 1;
+  max-width: 12px;
+  border-radius: 3px;
+  background: var(--cor);
 }
 
 .linha-deploy {

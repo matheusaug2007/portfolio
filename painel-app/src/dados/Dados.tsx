@@ -54,18 +54,25 @@ interface Dados extends Base {
 // O histórico só alimenta os gráficos: se falhar (ou a tabela ainda não existir), o painel abre sem ele.
 async function carregarHistorico(): Promise<HistoricoVerificacao[]> {
   const desde = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
-  const { data, error } = await supabase
-    .from('historico_verificacoes')
-    .select('trabalho_id, tipo, estado, valor, detalhe, verificado_em')
-    .eq('tipo', 'site')
-    .gte('verificado_em', desde)
-    // Do mais novo para o mais velho: se bater no limite de linhas da API, sobram os recentes.
-    .order('verificado_em', { ascending: false })
-  if (error) {
-    console.warn(error)
-    return []
+  const linhas: HistoricoVerificacao[] = []
+  // A API entrega no máximo 1000 linhas por vez, e uma semana pode ter mais que isso.
+  for (let de = 0; de < 10_000; de += 1000) {
+    const { data, error } = await supabase
+      .from('historico_verificacoes')
+      .select('trabalho_id, tipo, estado, valor, detalhe, verificado_em')
+      .eq('tipo', 'site')
+      .gte('verificado_em', desde)
+      // Do mais novo para o mais velho: se bater no teto, sobram os recentes.
+      .order('verificado_em', { ascending: false })
+      .range(de, de + 999)
+    if (error) {
+      console.warn(error)
+      return []
+    }
+    linhas.push(...(data as HistoricoVerificacao[]))
+    if (data.length < 1000) break
   }
-  return (data as HistoricoVerificacao[]).reverse()
+  return linhas.reverse()
 }
 
 async function carregar(): Promise<Base> {

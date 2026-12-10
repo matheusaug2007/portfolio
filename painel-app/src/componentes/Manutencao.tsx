@@ -2,6 +2,7 @@ import { RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { useDados } from '../dados/Dados'
 import type { Trabalho, Verificacao } from '../dados/tipos'
+import { lerResposta } from '../lib/formatos'
 import { useAvisar } from './Avisos'
 import { GraficoResposta } from './Grafico'
 
@@ -26,6 +27,44 @@ export function LinhaDeploy({ deploy }: { deploy: Verificacao }) {
       <span className={`ponto ${deploy.estado}`} role="img" aria-label={ROTULO_DEPLOY[deploy.estado]} />
       <span>{deploy.detalhe || ROTULO_DEPLOY[deploy.estado]}</span>
     </p>
+  )
+}
+
+/** Quanto tempo o site ficou no ar nos últimos 7 dias, contado pelas conferências. */
+export function TempoNoAr({ trabalhoId }: { trabalhoId: string }) {
+  const { historico } = useDados()
+  // Do mais antigo para o mais novo.
+  const conferencias = historico.filter((h) => h.trabalho_id === trabalhoId && h.estado !== 'sem_dados')
+  if (conferencias.length === 0) return null
+
+  const noAr = conferencias.filter((h) => h.estado !== 'erro').length
+  // Arredonda para baixo: com uma queda que seja, não aparece 100%.
+  const porcento = Math.floor((noAr / conferencias.length) * 100)
+
+  // Começo da última queda: volta enquanto a conferência anterior também falhou.
+  const fim = conferencias.map((h) => h.estado).lastIndexOf('erro')
+  let inicio = fim
+  while (inicio > 0 && conferencias[inicio - 1].estado === 'erro') inicio--
+  const queda =
+    fim < 0
+      ? 'Nenhuma queda'
+      : `${fim === conferencias.length - 1 ? 'Fora do ar desde' : 'Última queda em'} ${horaDaConferencia(conferencias[inicio].verificado_em)}`
+
+  return (
+    <div className="tempo-no-ar">
+      <p>
+        <strong>{porcento}%</strong> no ar nos últimos 7 dias
+      </p>
+      {/* Um risco por conferência, das 40 mais recentes. */}
+      <div className="tempo-riscos" aria-hidden="true">
+        {conferencias.slice(-40).map((h) => (
+          <span key={h.verificado_em} className={h.estado} />
+        ))}
+      </div>
+      <small>
+        {queda} · {conferencias.length} {conferencias.length === 1 ? 'conferência' : 'conferências'}
+      </small>
+    </div>
   )
 }
 
@@ -92,10 +131,11 @@ export function Manutencao({ trabalho }: { trabalho: Trabalho }) {
           <p className="manutencao-linha">
             <span className={`ponto ${site.estado}`} />
             <strong>{ROTULO[site.estado]}</strong>
-            <span>{site.detalhe}</span>
+            <span>{lerResposta(site.detalhe).frase}</span>
             <small>{horaDaConferencia(site.verificado_em)}</small>
           </p>
           {deploy && <LinhaDeploy deploy={deploy} />}
+          <TempoNoAr trabalhoId={trabalho.id} />
           <GraficoResposta trabalhoId={trabalho.id} estado={site.estado} grande />
         </>
       )}
