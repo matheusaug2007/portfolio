@@ -83,3 +83,13 @@ export interface Verificacao {
   detalhe: string
   verificado_em: string
 }
+
+export interface HistoricoVerificacao {
+  trabalho_id: string
+  tipo: Verificacao['tipo']
+  estado: Verificacao['estado']
+  /** No tipo site, o tempo de resposta em ms. */
+  valor: number | null
+  detalhe: string
+  verificado_em: string
+}

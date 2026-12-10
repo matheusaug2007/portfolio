@@ -1,8 +1,9 @@
 import { motion } from 'motion/react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
+import { GraficoResposta } from '../componentes/Grafico'
 import { LinhaAgenda } from '../componentes/LinhaAgenda'
-import { BotaoConferir, horaDaConferencia, ROTULO } from '../componentes/Manutencao'
+import { BotaoConferir, horaDaConferencia, LinhaDeploy, ROTULO } from '../componentes/Manutencao'
 import { Numero } from '../componentes/Numero'
 import { useDados } from '../dados/Dados'
 import type { Trabalho, Verificacao } from '../dados/tipos'
@@ -100,15 +101,15 @@ function Sites() {
   if (sites.length === 0) return null
 
   return (
-    <section className="agenda">
+    <section className="agenda sites">
       <header className="bloco-topo">
         <h2>Sites</h2>
         <BotaoConferir />
       </header>
-      <ul>
+      <ul className="sites-grade">
         {sites.map(({ trabalho, checagens }, indice) => (
           <motion.li key={trabalho.id} variants={entrada} custom={indice} initial="fora" animate="dentro">
-            <LinhaSite trabalho={trabalho} checagens={checagens} />
+            <CartaoSite trabalho={trabalho} checagens={checagens} />
           </motion.li>
         ))}
       </ul>
@@ -116,21 +117,38 @@ function Sites() {
   )
 }
 
-function LinhaSite({ trabalho, checagens }: { trabalho: Trabalho; checagens: Checagens }) {
-  const { site } = checagens
+function CartaoSite({ trabalho, checagens }: { trabalho: Trabalho; checagens: Checagens }) {
+  const { site, deploy } = checagens
   const estado = site?.estado ?? 'sem_dados'
+  // O detalhe vem como "HTTP 200 em 127ms". Sem resposta, não há tempo para destacar.
+  const [, codigo, ms] = site?.detalhe.match(/^(HTTP \d+) em (\d+)ms$/) ?? []
 
   return (
-    <Link to={`/projeto/${trabalho.id}`} className="item item-site">
-      <span className={`ponto ${estado}`} />
-      <strong className="item-projeto">{trabalho.nome}</strong>
-      <span className="item-estado">{ROTULO[estado]}</span>
-      {/* Deploy, erros e visitas entram aqui quando passarem a ser conferidos. */}
-      <span className="item-texto">
-        <span className="item-detalhe">{site ? site.detalhe : 'Ainda não conferido'}</span>
-        {site && <time dateTime={site.verificado_em}>{horaDaConferencia(site.verificado_em)}</time>}
-      </span>
-    </Link>
+    <article className="cartao-site">
+      <header>
+        <h3>
+          <Link to={`/projeto/${trabalho.id}`}>{trabalho.nome}</Link>
+        </h3>
+        <span className="selo-site">
+          <span className={`ponto ${estado}`} />
+          {ROTULO[estado]}
+        </span>
+      </header>
+      {ms ? (
+        <p className="cartao-site-tempo">
+          <strong>{ms}</strong> ms <small>{codigo}</small>
+        </p>
+      ) : (
+        <p className="cartao-site-tempo cartao-site-sem-tempo">{site?.detalhe || 'Ainda não conferido'}</p>
+      )}
+      <GraficoResposta trabalhoId={trabalho.id} estado={estado} />
+      {deploy && <LinhaDeploy deploy={deploy} />}
+      {site && (
+        <p className="cartao-site-hora">
+          Conferido em <time dateTime={site.verificado_em}>{horaDaConferencia(site.verificado_em)}</time>
+        </p>
+      )}
+    </article>
   )
 }
 

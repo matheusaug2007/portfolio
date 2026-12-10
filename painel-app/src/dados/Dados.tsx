@@ -4,7 +4,7 @@ import { useAvisar } from '../componentes/Avisos'
 import { Espera } from '../componentes/Espera'
 import { hoje, novoId } from '../lib/formatos'
 import { supabase } from '../lib/supabase'
-import type { Cliente, Cobranca, Conversa, Status, Trabalho, Verificacao } from './tipos'
+import type { Cliente, Cobranca, Conversa, HistoricoVerificacao, Status, Trabalho, Verificacao } from './tipos'
 
 export type NovoTrabalho = Omit<Trabalho, 'id' | 'posicao' | 'atualizado_em'>
 
@@ -33,6 +33,8 @@ interface Base {
   conversas: Conversa[]
   cobrancas: Cobranca[]
   verificacoes: Verificacao[]
+  /** Conferências de site dos últimos 7 dias, da mais antiga para a mais nova. */
+  historico: HistoricoVerificacao[]
 }
 
 interface Dados extends Base {
@@ -49,13 +51,31 @@ interface Dados extends Base {
   conferirAgora: () => Promise<boolean>
 }
 
+// O histórico só alimenta os gráficos: se falhar (ou a tabela ainda não existir), o painel abre sem ele.
+async function carregarHistorico(): Promise<HistoricoVerificacao[]> {
+  const desde = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+  const { data, error } = await supabase
+    .from('historico_verificacoes')
+    .select('trabalho_id, tipo, estado, valor, detalhe, verificado_em')
+    .eq('tipo', 'site')
+    .gte('verificado_em', desde)
+    // Do mais novo para o mais velho: se bater no limite de linhas da API, sobram os recentes.
+    .order('verificado_em', { ascending: false })
+  if (error) {
+    console.warn(error)
+    return []
+  }
+  return (data as HistoricoVerificacao[]).reverse()
+}
+
 async function carregar(): Promise<Base> {
-  const [clientes, trabalhos, conversas, cobrancas, verificacoes] = await Promise.all([
+  const [clientes, trabalhos, conversas, cobrancas, verificacoes, historico] = await Promise.all([
     supabase.from('clientes').select('*').order('nome'),
     supabase.from('trabalhos').select('*').order('posicao').order('atualizado_em', { ascending: false }),
     supabase.from('conversas').select('*').order('data', { ascending: false }),
     supabase.from('cobrancas').select('*'),
     supabase.from('verificacoes').select('*'),
+    carregarHistorico(),
   ])
   const erro = clientes.error ?? trabalhos.error ?? conversas.error ?? cobrancas.error ?? verificacoes.error
   if (erro) throw erro
@@ -65,6 +85,7 @@ async function carregar(): Promise<Base> {
     conversas: conversas.data as Conversa[],
     cobrancas: cobrancas.data as Cobranca[],
     verificacoes: verificacoes.data as Verificacao[],
+    historico,
   }
 }
 
@@ -78,7 +99,7 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
   const [base, setBase] = useState<Base | null>(null)
   const [falhou, setFalhou] = useState(false)
   // Cópia sempre atual: o "Desfazer" é chamado depois que a tela já mudou.
-  const atual = useRef<Base>({ clientes: [], trabalhos: [], conversas: [], cobrancas: [], verificacoes: [] })
+  const atual = useRef<Base>({ clientes: [], trabalhos: [], conversas: [], cobrancas: [], verificacoes: [], historico: [] })
   const fila = useRef(Promise.resolve())
   const pendentes = useRef(0)
   const gravacoes = useRef(0)
