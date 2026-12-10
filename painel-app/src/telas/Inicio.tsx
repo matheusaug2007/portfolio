@@ -1,10 +1,11 @@
-import { Globe } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { LinhaAgenda } from '../componentes/LinhaAgenda'
+import { BotaoConferir, horaDaConferencia, ROTULO } from '../componentes/Manutencao'
 import { Numero } from '../componentes/Numero'
 import { useDados } from '../dados/Dados'
+import type { Trabalho, Verificacao } from '../dados/tipos'
 import { agrupar, montarAgenda, type Item } from '../lib/agenda'
 import { moeda, quando, urgencia } from '../lib/formatos'
 import { entrada } from '../lib/movimento'
@@ -15,13 +16,14 @@ const NUMEROS = [
   { status: 'finalizado', nome: 'Finalizados' },
 ] as const
 
+// O que está pior aparece primeiro.
+const GRAVIDADE: Record<Verificacao['estado'], number> = { erro: 0, atencao: 1, sem_dados: 2, ok: 3 }
+
+/** As verificações de um projeto, por tipo. */
+type Checagens = Partial<Record<Verificacao['tipo'], Verificacao>>
+
 export function Inicio() {
-  const { trabalhos, cobrancas, verificacoes } = useDados()
-  // Projeto com o monitoramento desligado fica de fora, mesmo com um erro antigo gravado.
-  const foraDoAr = trabalhos.flatMap((trabalho) => {
-    const site = verificacoes.find((v) => v.trabalho_id === trabalho.id && v.tipo === 'site')
-    return trabalho.monitorar && site?.estado === 'erro' ? [{ trabalho, detalhe: site.detalhe }] : []
-  })
+  const { trabalhos, cobrancas } = useDados()
 
   // O mais urgente vira o destaque e não se repete na agenda.
   const [destaque, ...resto] = montarAgenda(trabalhos, cobrancas)
@@ -56,25 +58,7 @@ export function Inicio() {
         </Link>
       </div>
 
-      {foraDoAr.length > 0 && (
-        <section className="agenda">
-          <h2 className="prazo atrasado">Site fora do ar</h2>
-          <ul>
-            {foraDoAr.map(({ trabalho, detalhe }, indice) => (
-              <motion.li key={trabalho.id} variants={entrada} custom={indice} initial="fora" animate="dentro">
-                <Link to={`/projeto/${trabalho.id}`} className="item item-passo">
-                  <span className="item-data">
-                    <span className="ponto erro" />
-                  </span>
-                  <Globe size={16} aria-hidden />
-                  <strong className="item-projeto">{trabalho.nome}</strong>
-                  <span className="item-texto">{detalhe}</span>
-                </Link>
-              </motion.li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <Sites />
 
       {!destaque && <p className="vazio-linha">Nada pendente</p>}
 
@@ -97,6 +81,56 @@ export function Inicio() {
         </section>
       ))}
     </>
+  )
+}
+
+function Sites() {
+  const { trabalhos, verificacoes } = useDados()
+  const sites = trabalhos
+    .filter((t) => t.monitorar && t.status === 'ativo')
+    .map((trabalho) => {
+      const checagens: Checagens = Object.fromEntries(
+        verificacoes.filter((v) => v.trabalho_id === trabalho.id).map((v) => [v.tipo, v]),
+      )
+      return { trabalho, checagens }
+    })
+    // A ordenação é estável: no mesmo estado, vale a ordem dos projetos.
+    .sort((a, b) => GRAVIDADE[a.checagens.site?.estado ?? 'sem_dados'] - GRAVIDADE[b.checagens.site?.estado ?? 'sem_dados'])
+
+  if (sites.length === 0) return null
+
+  return (
+    <section className="agenda">
+      <header className="bloco-topo">
+        <h2>Sites</h2>
+        <BotaoConferir />
+      </header>
+      <ul>
+        {sites.map(({ trabalho, checagens }, indice) => (
+          <motion.li key={trabalho.id} variants={entrada} custom={indice} initial="fora" animate="dentro">
+            <LinhaSite trabalho={trabalho} checagens={checagens} />
+          </motion.li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function LinhaSite({ trabalho, checagens }: { trabalho: Trabalho; checagens: Checagens }) {
+  const { site } = checagens
+  const estado = site?.estado ?? 'sem_dados'
+
+  return (
+    <Link to={`/projeto/${trabalho.id}`} className="item item-site">
+      <span className={`ponto ${estado}`} />
+      <strong className="item-projeto">{trabalho.nome}</strong>
+      <span className="item-estado">{ROTULO[estado]}</span>
+      {/* Deploy, erros e visitas entram aqui quando passarem a ser conferidos. */}
+      <span className="item-texto">
+        <span className="item-detalhe">{site ? site.detalhe : 'Ainda não conferido'}</span>
+        {site && <time dateTime={site.verificado_em}>{horaDaConferencia(site.verificado_em)}</time>}
+      </span>
+    </Link>
   )
 }
 

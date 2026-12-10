@@ -657,6 +657,42 @@ h2 {
   overflow-wrap: anywhere;
 }
 
+/* Sites: ponto, nome e estado; no celular o detalhe e a hora vão embaixo. */
+.agenda .bloco-topo h2 {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.item-site {
+  grid-template-columns: 7px minmax(0, 1fr) auto;
+}
+
+.item-estado {
+  color: var(--suave);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.item-site .item-texto {
+  display: flex;
+  grid-column: 2 / -1;
+  gap: 10px;
+  min-width: 0;
+  color: var(--suave);
+  font-size: 13px;
+}
+
+.item-detalhe {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-site time {
+  flex: none;
+  margin-left: auto;
+}
+
 /* ---------- Projetos ---------- */
 
 .filtros {
@@ -1802,6 +1838,15 @@ body:has(dialog[open]) {
 
   .item-valor {
     grid-column: 5;
+  }
+
+  .item.item-site {
+    grid-template-columns: 7px minmax(0, 280px) 80px minmax(0, 1fr);
+  }
+
+  .item-site .item-texto {
+    display: flex;
+    grid-column: 4;
   }
 
   .abas {
