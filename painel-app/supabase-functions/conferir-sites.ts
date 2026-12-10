@@ -1,13 +1,17 @@
-// Função do Supabase (Edge Function) da métricas: site no ar, histórico e último deploy.
+// Função do Supabase (Edge Function) da métricas: site no ar, histórico, último deploy
+// e aviso por e-mail quando um site cai ou volta.
 // Publicar como função "conferir-sites" no projeto Supabase "portfolio".
 //
 // Quem pode chamar:
-// - o agendamento de 6 em 6 horas, com o cabeçalho x-segredo igual ao segredo
+// - o agendamento (cron), com o cabeçalho x-segredo igual ao segredo
 //   CONFERIR_SEGREDO guardado na função;
 // - o botão "Conferir agora" do painel, com a sessão do administrador.
 //
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY já existem no ambiente da função.
 // A chave de serviço nunca vai para o navegador nem para o repositório.
+//
+// E-mail: segredos RESEND_API_KEY e EMAIL_AVISO. Para testar o envio, chamar com
+// o corpo {"testar_email": true}.
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
@@ -90,6 +94,62 @@ async function conferir(trabalho: Trabalho): Promise<Resultado> {
   }
 }
 
+/** Confere de novo antes de dar o site como caído, para uma falha rápida não virar alarme. */
+async function conferirComCerteza(trabalho: Trabalho): Promise<Resultado> {
+  const primeira = await conferir(trabalho)
+  if (primeira.estado !== 'erro') return primeira
+  await new Promise((pronto) => setTimeout(pronto, 5_000))
+  return conferir(trabalho)
+}
+
+/** Manda o e-mail pelo Resend. Devolve o motivo quando não consegue. */
+async function mandarEmail(assunto: string, texto: string): Promise<string | null> {
+  const chave = Deno.env.get('RESEND_API_KEY')
+  const para = Deno.env.get('EMAIL_AVISO')
+  if (!chave || !para) return 'faltam os segredos RESEND_API_KEY e EMAIL_AVISO'
+  try {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      signal: AbortSignal.timeout(10_000),
+      headers: {
+        Authorization: `Bearer ${chave}`,
+        'Content-Type': 'application/json',
+        'User-Agent': 'PainelMatheus/1.0',
+      },
+      // Sem domínio próprio no Resend, o remetente é este e só chega no e-mail da conta.
+      body: JSON.stringify({ from: 'Painel <onboarding@resend.dev>', to: [para], subject: assunto, text: texto }),
+    })
+    return r.ok ? null : `Resend respondeu ${r.status}: ${await r.text()}`
+  } catch {
+    return 'não deu para falar com o Resend'
+  }
+}
+
+/** Um e-mail só, com quem caiu e quem voltou desde a conferência anterior. */
+async function avisarMudancas(
+  lista: Trabalho[],
+  resultados: Resultado[],
+  antes: Map<string, string>,
+): Promise<string | null> {
+  const sites = resultados.filter((r) => r.tipo === 'site')
+  const caidos = sites.filter((r) => r.estado === 'erro' && antes.get(r.trabalho_id) !== 'erro')
+  const voltaram = sites.filter((r) => r.estado !== 'erro' && antes.get(r.trabalho_id) === 'erro')
+  if (caidos.length === 0 && voltaram.length === 0) return null
+
+  const projeto = (r: Resultado) => lista.find((t) => t.id === r.trabalho_id)!
+  const nomes = (rs: Resultado[]) => rs.map((r) => projeto(r).nome).join(', ')
+  const assunto = [
+    caidos.length > 0 ? `🔴 Fora do ar: ${nomes(caidos)}` : '',
+    voltaram.length > 0 ? `🟢 Voltou: ${nomes(voltaram)}` : '',
+  ].filter(Boolean).join(' · ')
+  const texto = [
+    ...caidos.map((r) => `${projeto(r).nome} está fora do ar (${r.detalhe}).\n${projeto(r).link_site}`),
+    ...voltaram.map((r) => `${projeto(r).nome} voltou ao ar.\n${projeto(r).link_site}`),
+    `Conferido em ${dataCurta(new Date().toISOString())}.`,
+  ].join('\n\n')
+  return mandarEmail(assunto, texto)
+}
+
 function semDeploy(trabalho: Trabalho, detalhe: string): Resultado {
   return {
     trabalho_id: trabalho.id,
@@ -101,10 +161,17 @@ function semDeploy(trabalho: Trabalho, detalhe: string): Resultado {
   }
 }
 
+// O servidor roda em UTC: sem o fuso, a hora sairia 3h adiantada.
 function dataCurta(iso: string): string {
-  const d = new Date(iso)
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`
+  return new Date(iso)
+    .toLocaleString('pt-BR', {
+      timeZone: 'America/Sao_Paulo',
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+    .replace(',', '')
 }
 
 async function deployVercel(trabalho: Trabalho): Promise<Resultado> {
@@ -179,6 +246,16 @@ Deno.serve(async (req) => {
     return Response.json({ erro: 'não autorizado' }, { status: 401, headers: cors })
   }
 
+  // O botão do painel chama sem corpo.
+  const pedido = await req.json().catch(() => null)
+  if (pedido?.testar_email === true) {
+    const erro = await mandarEmail(
+      'Teste do painel: os avisos estão funcionando',
+      'Se você recebeu este e-mail, o painel vai avisar quando um site cair e quando voltar.',
+    )
+    return Response.json({ enviado: !erro, erro }, { status: erro ? 502 : 200, headers: cors })
+  }
+
   const { data: trabalhos, error } = await supabase
     .from('trabalhos')
     .select('id, nome, link_site, hospedagem')
@@ -200,11 +277,18 @@ Deno.serve(async (req) => {
     } catch { /* segue sem deploy da Netlify nesta rodada */ }
   }
   const resultados = [
-    ...(await Promise.all(lista.map(conferir))),
+    ...(await Promise.all(lista.map(conferirComCerteza))),
     ...(await Promise.all(lista.map((t) => conferirDeploy(t, sitesNetlify)))),
   ]
 
+  let erroEmail: string | null = null
   if (resultados.length > 0) {
+    // Como cada site estava antes desta conferência, para avisar só quando muda.
+    const { data: anteriores, error: erroAnteriores } = await supabase
+      .from('verificacoes')
+      .select('trabalho_id, estado')
+      .eq('tipo', 'site')
+
     const { error: erroGravar } = await supabase
       .from('verificacoes')
       .upsert(resultados.map(({ valor: _valor, ...resto }) => resto), { onConflict: 'trabalho_id,tipo' })
@@ -219,7 +303,13 @@ Deno.serve(async (req) => {
       const corte = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
       await supabase.from('historico_verificacoes').delete().lt('verificado_em', corte)
     }
+
+    if (!erroAnteriores) {
+      const antes = new Map<string, string>(anteriores.map((v) => [v.trabalho_id, v.estado]))
+      erroEmail = await avisarMudancas(lista, resultados, antes)
+      if (erroEmail) console.error(erroEmail)
+    }
   }
 
-  return Response.json({ conferidos: resultados.length, resultados }, { headers: cors })
+  return Response.json({ conferidos: resultados.length, resultados, erroEmail }, { headers: cors })
 })
