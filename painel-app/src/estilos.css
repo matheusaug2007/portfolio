@@ -835,6 +835,40 @@ h2 {
   }
 }
 
+.tempo-no-ar {
+  display: grid;
+  gap: 6px;
+}
+
+.tempo-no-ar p,
+.tempo-no-ar small {
+  color: var(--suave);
+}
+
+.tempo-no-ar strong {
+  color: var(--texto);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.tempo-no-ar small {
+  font-size: 12px;
+}
+
+.tempo-riscos {
+  display: flex;
+  gap: 2px;
+  height: 22px;
+}
+
+/* Com poucas conferências, cada risco não passa de uma largura de risco. */
+.tempo-riscos span {
+  flex: 1;
+  max-width: 12px;
+  border-radius: 3px;
+  background: var(--cor);
+}
+
 .linha-deploy {
   display: flex;
   align-items: baseline;
