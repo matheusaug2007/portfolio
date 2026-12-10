@@ -657,40 +657,164 @@ h2 {
   overflow-wrap: anywhere;
 }
 
-/* Sites: ponto, nome e estado; no celular o detalhe e a hora vão embaixo. */
+/* ---------- Sites ---------- */
+
 .agenda .bloco-topo h2 {
   padding-bottom: 0;
   border-bottom: 0;
 }
 
-.item-site {
-  grid-template-columns: 7px minmax(0, 1fr) auto;
+.sites-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+  margin-top: 12px;
 }
 
-.item-estado {
-  color: var(--suave);
-  font-size: 13px;
-  white-space: nowrap;
+.sites-grade li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.item-site .item-texto {
+/* Na grade não há a divisória das listas da agenda. */
+.sites .sites-grade li + li {
+  border-top: 0;
+}
+
+.cartao-site {
+  position: relative;
   display: flex;
-  grid-column: 2 / -1;
+  flex-direction: column;
   gap: 10px;
   min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--linha);
+  border-radius: 20px;
+  background: var(--superficie);
+}
+
+.cartao-site:hover,
+.cartao-site:focus-within {
+  border-color: var(--linha-forte);
+}
+
+.cartao-site header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cartao-site h3 {
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+/* O toque em qualquer parte do cartão abre o projeto. */
+.cartao-site h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.cartao-site-tempo {
+  color: var(--suave);
+}
+
+.cartao-site-tempo strong {
+  color: var(--texto);
+  font-size: 34px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.cartao-site-tempo small {
+  margin-left: 6px;
+  font-size: 13px;
+}
+
+.cartao-site-sem-tempo {
+  color: var(--texto);
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 37px;
+}
+
+.cartao-site-hora {
+  margin-top: auto;
+  color: var(--suave);
+  font-size: 12px;
+}
+
+.linha-deploy {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.linha-deploy.sem_dados {
+  color: var(--suave);
+}
+
+.linha-deploy .ponto {
+  translate: 0 -1px;
+}
+
+.grafico-figura figcaption {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  color: var(--suave);
+  font-size: 12px;
+}
+
+.grafico {
+  height: 56px;
+}
+
+.grafico-grande {
+  height: 96px;
+}
+
+.grafico svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.grafico-cor {
+  stop-color: var(--cor);
+}
+
+.grafico-linha {
+  fill: none;
+  stroke: var(--cor);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Com o texto, ocupa a mesma altura do gráfico com legenda. */
+.grafico-vazio {
+  display: grid;
+  place-content: center;
+  height: 78px;
+  border: 1px dashed var(--linha);
+  border-radius: 12px;
   color: var(--suave);
   font-size: 13px;
 }
 
-.item-detalhe {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.item-site time {
-  flex: none;
-  margin-left: auto;
+.grafico-vazio.grafico-grande {
+  height: 118px;
 }
 
 /* ---------- Projetos ---------- */
@@ -1838,15 +1962,6 @@ body:has(dialog[open]) {
 
   .item-valor {
     grid-column: 5;
-  }
-
-  .item.item-site {
-    grid-template-columns: 7px minmax(0, 280px) 80px minmax(0, 1fr);
-  }
-
-  .item-site .item-texto {
-    display: flex;
-    grid-column: 4;
   }
 
   .abas {
