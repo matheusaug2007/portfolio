@@ -2,6 +2,7 @@ import { motion, useInView, useReducedMotion } from 'motion/react'
 import { useId, useRef } from 'react'
 import { useDados } from '../dados/Dados'
 import type { Verificacao } from '../dados/tipos'
+import { segundos } from '../lib/formatos'
 
 /** Tempo de resposta dos últimos 7 dias. Desenha da esquerda para a direita ao entrar na tela. */
 export function GraficoResposta({
@@ -44,7 +45,7 @@ export function GraficoResposta({
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
           role="img"
-          aria-label={`Tempo de resposta nos últimos 7 dias, entre ${menor} e ${maior} milissegundos`}
+          aria-label={`Tempo de resposta nos últimos 7 dias, entre ${segundos(menor)} e ${segundos(maior)}`}
           initial={parado ? false : { clipPath: 'inset(0 100% 0 0)' }}
           animate={parado || visivel ? { clipPath: 'inset(0 0% 0 0)' } : undefined}
           transition={{ duration: 0.9, ease: 'easeOut' }}
@@ -60,10 +61,8 @@ export function GraficoResposta({
         </motion.svg>
       </div>
       <figcaption>
-        <span>7 dias</span>
-        <span>
-          {menor === maior ? `${maior} ms` : `${menor} a ${maior} ms`}
-        </span>
+        <span>Tempo de resposta em 7 dias</span>
+        <span>{menor === maior ? segundos(maior) : `de ${segundos(menor)} a ${segundos(maior)}`}</span>
       </figcaption>
     </figure>
   )

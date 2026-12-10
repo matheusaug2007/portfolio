@@ -96,3 +96,23 @@ export function novoId() {
   const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
+
+/** Tempo de resposta em segundos: 160 vira "0,16 s". */
+export function segundos(ms: number) {
+  if (ms < 10) return '< 0,01 s'
+  return `${(ms / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} s`
+}
+
+export const velocidade = (ms: number) => (ms <= 500 ? 'rápido' : ms <= 2000 ? 'normal' : 'lento')
+
+/** Lê o detalhe gravado pela conferência, como "HTTP 200 em 127ms". */
+export function lerResposta(detalhe: string): { frase: string; ms?: number } {
+  const partes = detalhe.match(/^HTTP (\d+) em (\d+)ms$/)
+  if (!partes) return { frase: detalhe }
+  const codigo = Number(partes[1])
+  const ms = Number(partes[2])
+  if (codigo === 404) return { frase: 'Página não encontrada (erro 404)' }
+  if (codigo >= 500) return { frase: `O servidor deu erro (${codigo})` }
+  if (codigo >= 400) return { frase: `O site recusou o acesso (erro ${codigo})` }
+  return { frase: `Respondeu em ${segundos(ms)} · ${velocidade(ms)}`, ms }
+}

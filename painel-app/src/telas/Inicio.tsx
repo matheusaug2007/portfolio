@@ -1,12 +1,10 @@
 import { motion } from 'motion/react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
-import { GraficoResposta } from '../componentes/Grafico'
 import { LinhaAgenda } from '../componentes/LinhaAgenda'
-import { BotaoConferir, horaDaConferencia, LinhaDeploy, ROTULO } from '../componentes/Manutencao'
 import { Numero } from '../componentes/Numero'
+import { Sites } from '../componentes/Sites'
 import { useDados } from '../dados/Dados'
-import type { Trabalho, Verificacao } from '../dados/tipos'
 import { agrupar, montarAgenda, type Item } from '../lib/agenda'
 import { moeda, quando, urgencia } from '../lib/formatos'
 import { entrada } from '../lib/movimento'
@@ -16,12 +14,6 @@ const NUMEROS = [
   { status: 'pausado', nome: 'Pausados' },
   { status: 'finalizado', nome: 'Finalizados' },
 ] as const
-
-// O que está pior aparece primeiro.
-const GRAVIDADE: Record<Verificacao['estado'], number> = { erro: 0, atencao: 1, sem_dados: 2, ok: 3 }
-
-/** As verificações de um projeto, por tipo. */
-type Checagens = Partial<Record<Verificacao['tipo'], Verificacao>>
 
 export function Inicio() {
   const { trabalhos, cobrancas } = useDados()
@@ -82,73 +74,6 @@ export function Inicio() {
         </section>
       ))}
     </>
-  )
-}
-
-function Sites() {
-  const { trabalhos, verificacoes } = useDados()
-  const sites = trabalhos
-    .filter((t) => t.monitorar && t.status === 'ativo')
-    .map((trabalho) => {
-      const checagens: Checagens = Object.fromEntries(
-        verificacoes.filter((v) => v.trabalho_id === trabalho.id).map((v) => [v.tipo, v]),
-      )
-      return { trabalho, checagens }
-    })
-    // A ordenação é estável: no mesmo estado, vale a ordem dos projetos.
-    .sort((a, b) => GRAVIDADE[a.checagens.site?.estado ?? 'sem_dados'] - GRAVIDADE[b.checagens.site?.estado ?? 'sem_dados'])
-
-  if (sites.length === 0) return null
-
-  return (
-    <section className="agenda sites">
-      <header className="bloco-topo">
-        <h2>Sites</h2>
-        <BotaoConferir />
-      </header>
-      <ul className="sites-grade">
-        {sites.map(({ trabalho, checagens }, indice) => (
-          <motion.li key={trabalho.id} variants={entrada} custom={indice} initial="fora" animate="dentro">
-            <CartaoSite trabalho={trabalho} checagens={checagens} />
-          </motion.li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-function CartaoSite({ trabalho, checagens }: { trabalho: Trabalho; checagens: Checagens }) {
-  const { site, deploy } = checagens
-  const estado = site?.estado ?? 'sem_dados'
-  // O detalhe vem como "HTTP 200 em 127ms". Sem resposta, não há tempo para destacar.
-  const [, codigo, ms] = site?.detalhe.match(/^(HTTP \d+) em (\d+)ms$/) ?? []
-
-  return (
-    <article className="cartao-site">
-      <header>
-        <h3>
-          <Link to={`/projeto/${trabalho.id}`}>{trabalho.nome}</Link>
-        </h3>
-        <span className="selo-site">
-          <span className={`ponto ${estado}`} />
-          {ROTULO[estado]}
-        </span>
-      </header>
-      {ms ? (
-        <p className="cartao-site-tempo">
-          <strong>{ms}</strong> ms <small>{codigo}</small>
-        </p>
-      ) : (
-        <p className="cartao-site-tempo cartao-site-sem-tempo">{site?.detalhe || 'Ainda não conferido'}</p>
-      )}
-      <GraficoResposta trabalhoId={trabalho.id} estado={estado} />
-      {deploy && <LinhaDeploy deploy={deploy} />}
-      {site && (
-        <p className="cartao-site-hora">
-          Conferido em <time dateTime={site.verificado_em}>{horaDaConferencia(site.verificado_em)}</time>
-        </p>
-      )}
-    </article>
   )
 }
 

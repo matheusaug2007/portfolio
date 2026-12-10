@@ -2,6 +2,7 @@ import { RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { useDados } from '../dados/Dados'
 import type { Trabalho, Verificacao } from '../dados/tipos'
+import { lerResposta } from '../lib/formatos'
 import { useAvisar } from './Avisos'
 import { GraficoResposta } from './Grafico'
 
@@ -92,7 +93,7 @@ export function Manutencao({ trabalho }: { trabalho: Trabalho }) {
           <p className="manutencao-linha">
             <span className={`ponto ${site.estado}`} />
             <strong>{ROTULO[site.estado]}</strong>
-            <span>{site.detalhe}</span>
+            <span>{lerResposta(site.detalhe).frase}</span>
             <small>{horaDaConferencia(site.verificado_em)}</small>
           </p>
           {deploy && <LinhaDeploy deploy={deploy} />}
