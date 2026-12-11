@@ -15,6 +15,7 @@ import { emailValido, formatarTelefone, lerTelefone, linkHttpsValido } from '../
 import { moeda, novoId } from '../lib/formatos'
 import { comoEndereco, prepararImagem, tamanhoLegivel, type ImagemPronta } from '../lib/imagem'
 import { entrada } from '../lib/movimento'
+import { BotaoInstalar } from '../componentes/BotaoInstalar'
 import { enderecoDaFoto, usePerfil, type Perfil, type Tecnologia } from '../perfil/Perfil'
 import { usePortfolio } from '../portfolio/Portfolio'
 
@@ -435,6 +436,8 @@ function Edicao({ perfil, tecnologias }: { perfil: Perfil; tecnologias: Tecnolog
               </Link>
             </div>
           </section>
+
+          <BotaoInstalar />
 
           <button
             type="button"
