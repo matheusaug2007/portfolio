@@ -115,15 +115,20 @@
     if (!content.error && content.data) applyContent(Object.fromEntries(content.data.map((r) => [r.key, r.value])));
     if (!projects.error && projects.data && projects.data.length) renderProjects(projects.data);
     if (!skills.error && skills.data && skills.data.length) renderSkills(skills.data);
+    // Nenhum projeto visível (e a consulta deu certo): a seção some, em vez de voltarem
+    // os projetos antigos escritos no HTML. Com erro na consulta, o HTML continua valendo.
+    const noProjects = !projects.error && Array.isArray(projects.data) && projects.data.length === 0;
     // Se a tabela ainda não existir (ou der erro), nenhuma seção é ocultada.
-    if (!sections.error && sections.data) applySections(sections.data);
+    if (!sections.error && sections.data) applySections(sections.data, noProjects ? ['projects'] : []);
+    else if (noProjects) applySections([], ['projects']);
   }
 
   // ── Seções ocultas pelo painel ───────────────────
   // Cada trecho do HTML marcado com data-section="chave" some quando a seção está inativa.
   // A lista fica guardada no navegador (localStorage) para theme-init.js já esconder antes de pintar a página.
-  function applySections(list) {
+  function applySections(list, extraHidden) {
     const hidden = list.filter((s) => s.visivel === false).map((s) => s.chave);
+    (extraHidden || []).forEach((k) => { if (hidden.indexOf(k) === -1) hidden.push(k); });
     document.querySelectorAll('[data-section]').forEach((n) => {
       n.hidden = hidden.indexOf(n.dataset.section) !== -1;
     });
