@@ -10,7 +10,7 @@
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
-const PAINEL = 'https://www.matheuscode.dev.br/painel/'
+const PAINEL = 'https://painel.matheuscode.dev.br/painel/'
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL')!,

@@ -377,10 +377,11 @@
   ]);
 
   // ── Modo prévia ───────────────────────────────────
-  // Só ativo quando o site roda dentro de um iframe do mesmo domínio (o /painel).
-  // Aceita apenas mensagens do mesmo origin e só aplica texto (textContent), sem salvar nada.
+  // Só ativo quando o site roda dentro de um iframe do painel.
+  // Aceita apenas mensagens do painel e só aplica texto (textContent), sem salvar nada.
   if (window.parent !== window) {
     document.documentElement.classList.add('in-preview'); // prévia do painel: mostra todos os textos
+    const PAINEL = [window.location.origin, 'https://painel.matheuscode.dev.br'];
     const FOCUS_FALLBACK = {
       hero_phrases: '#home',
       marquee_items: '.marquee',
@@ -402,7 +403,7 @@
     document.head.appendChild(style);
 
     window.addEventListener('message', (e) => {
-      if (e.origin !== window.location.origin || e.source !== window.parent || !e.data) return;
+      if (!PAINEL.includes(e.origin) || e.source !== window.parent || !e.data) return;
 
       if (e.data.type === 'preview-content' && e.data.content && typeof e.data.content === 'object') {
         const c = {};
@@ -424,7 +425,8 @@
     });
 
     window.contentReady.then(() => {
-      window.parent.postMessage({ type: 'preview-ready' }, window.location.origin);
+      // Só chega no endereço que for mesmo o de quem abriu a moldura.
+      PAINEL.forEach((origem) => window.parent.postMessage({ type: 'preview-ready' }, origem));
     });
   }
 })();

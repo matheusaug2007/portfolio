@@ -2,6 +2,7 @@
 // site_content (textos) e skills (tecnologias). Nada é renomeado. A vitrine fica em ../portfolio.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAvisar } from '../componentes/Avisos'
+import { SITE } from '../lib/enderecos'
 import { trocarNome } from '../lib/contato'
 import { novoId } from '../lib/formatos'
 import type { ImagemPronta } from '../lib/imagem'
@@ -82,9 +83,9 @@ interface Contexto {
   ordenarTecnologias: (ids: string[]) => void
 }
 
-/** A foto antiga é um caminho do site ("imagens/..."): precisa da barra para abrir daqui. */
+/** A foto antiga é um caminho do site ("imagens/..."): precisa do endereço do site para abrir daqui. */
 export const enderecoDaFoto = (guardado: string) =>
-  guardado.startsWith('imagens/') ? `/${guardado}` : guardado
+  guardado.startsWith('imagens/') ? `${SITE}/${guardado}` : guardado
 
 async function buscar(): Promise<Estado> {
   const chaves = [...Object.values(CAMPOS).map((c) => c.chave), ...TEXTOS_COM_NOME]
