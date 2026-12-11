@@ -8,6 +8,7 @@ import { Casca } from './componentes/Casca'
 import { Espera } from './componentes/Espera'
 import { ProvedorDados } from './dados/Dados'
 import './estilos.css'
+import { marcarComoDono } from './lib/enderecos'
 import { sair, supabase } from './lib/supabase'
 import { ProvedorPerfil } from './perfil/Perfil'
 import { ProvedorPortfolio } from './portfolio/Portfolio'
@@ -33,7 +34,10 @@ function Raiz() {
   const [sessao, setSessao] = useState<Session | null | undefined>(undefined)
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_evento, nova) => setSessao(nova))
+    const { data } = supabase.auth.onAuthStateChange((_evento, nova) => {
+      if (nova) marcarComoDono()
+      setSessao(nova)
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 

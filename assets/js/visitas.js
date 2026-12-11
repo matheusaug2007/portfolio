@@ -1,5 +1,5 @@
 // Conta as visitas do site para o painel: quem entrou, até onde foi e no que clicou.
-// Sem cookies e sem dado pessoal: só um código sorteado, guardado no próprio navegador.
+// Sem dado pessoal e sem cookie para quem visita: só um código sorteado, no próprio navegador.
 // Se qualquer coisa falhar, o site segue normal.
 (function () {
   // Não conta: a prévia do painel, o computador de quem está desenvolvendo e robôs.
@@ -10,7 +10,12 @@
   let jaContou;
   try {
     // Quem entrou no painel neste navegador é o dono: as visitas dele não contam.
-    if (localStorage.getItem('sb-vmtkemyvpesduoadbxca-auth-token')) localStorage.setItem('visita-dono', 'sim');
+    const login = 'sb-vmtkemyvpesduoadbxca-auth-token';
+    if (localStorage.getItem(login) || /(^|; )visita-dono=sim/.test(document.cookie)) {
+      localStorage.setItem('visita-dono', 'sim');
+    }
+    // O login ficava guardado aqui quando o painel era neste endereço. Agora é só lixo exposto.
+    if (location.hostname === 'www.matheuscode.dev.br') localStorage.removeItem(login);
     if (localStorage.getItem('visita-dono')) return;
 
     visitante = localStorage.getItem('visita-codigo');

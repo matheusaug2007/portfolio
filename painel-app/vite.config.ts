@@ -24,7 +24,7 @@ function servirSite(): Plugin {
   }
 }
 
-// O painel é servido em /painel/ (mesma origem do site). O build vai direto para ../painel.
+// O painel é servido em /painel/, no endereço painel.matheuscode.dev.br. O build vai direto para ../painel.
 export default defineConfig({
   base: '/painel/',
   plugins: [react(), servirSite()],

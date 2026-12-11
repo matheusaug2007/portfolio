@@ -1,5 +1,6 @@
 import { RotateCw } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { SITE } from '../lib/enderecos'
 
 interface Props {
   /** Os textos como estão na tela agora, mesmo sem salvar. */
@@ -14,7 +15,7 @@ const CELULAR_ATE = 600
 
 /**
  * O próprio site dentro de uma moldura, usando o modo prévia do content.js: ele só aceita
- * mensagens do mesmo domínio e só troca texto na tela, sem gravar nada.
+ * mensagens do painel e só troca texto na tela, sem gravar nada.
  */
 export function PreviaSite({ textos, foco }: Props) {
   const quadro = useRef<HTMLIFrameElement>(null)
@@ -27,7 +28,7 @@ export function PreviaSite({ textos, foco }: Props) {
   atual.current = { textos, foco }
 
   const mandar = useCallback((mensagem: unknown) => {
-    quadro.current?.contentWindow?.postMessage(mensagem, window.location.origin)
+    quadro.current?.contentWindow?.postMessage(mensagem, SITE)
   }, [])
 
   useEffect(() => {
@@ -40,10 +41,10 @@ export function PreviaSite({ textos, foco }: Props) {
     return () => observador.disconnect()
   }, [])
 
-  // O site avisa quando carregou. Só vale o aviso vindo desta moldura e deste domínio.
+  // O site avisa quando carregou. Só vale o aviso vindo desta moldura e do endereço do site.
   useEffect(() => {
     function aoReceber(evento: MessageEvent) {
-      if (evento.origin !== window.location.origin || evento.source !== quadro.current?.contentWindow) return
+      if (evento.origin !== SITE || evento.source !== quadro.current?.contentWindow) return
       if ((evento.data as { type?: string } | null)?.type !== 'preview-ready') return
       setPronto(true)
       mandar({ type: 'preview-content', content: atual.current.textos })
@@ -86,7 +87,7 @@ export function PreviaSite({ textos, foco }: Props) {
           <iframe
             key={versao}
             ref={quadro}
-            src="/"
+            src={`${SITE}/`}
             title="Prévia do site"
             style={{ width: largura, height: tamanho.altura / escala, transform: `scale(${escala})` }}
           />

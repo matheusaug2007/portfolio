@@ -1,6 +1,7 @@
 // Vitrine do site: a tabela `projects`. É pública. Não confundir com `trabalhos`, a gestão privada.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAvisar } from '../componentes/Avisos'
+import { SITE } from '../lib/enderecos'
 import { novoId } from '../lib/formatos'
 import type { ImagemPronta } from '../lib/imagem'
 import { supabase } from '../lib/supabase'
@@ -34,9 +35,9 @@ export function validar(r: Rascunho): Partial<Record<'title' | 'description' | '
   return erros
 }
 
-/** As imagens antigas são caminhos do site ("imagens/..."): precisam da barra para abrir daqui. */
+/** As imagens antigas são caminhos do site ("imagens/..."): precisam do endereço do site para abrir daqui. */
 export const enderecoDaImagem = (guardado: string) =>
-  guardado.startsWith('imagens/') ? `/${guardado}` : guardado
+  guardado.startsWith('imagens/') ? `${SITE}/${guardado}` : guardado
 
 export function enderecoSemProtocolo(url: string) {
   try {
