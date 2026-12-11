@@ -40,6 +40,8 @@ interface Base {
 interface Dados extends Base {
   criarTrabalho: (dados: NovoTrabalho) => string
   atualizarTrabalho: (id: string, mudancas: Partial<NovoTrabalho>) => void
+  /** Apaga o projeto e, junto, as conversas e o monitoramento dele. */
+  apagarTrabalho: (id: string) => void
   /** Põe esses projetos na ordem dada, sem mexer nos outros, e pode trocar o status de um. */
   reorganizar: (ids: string[], mudanca?: { id: string; status: Status }) => void
   criarCliente: (dados: Omit<Cliente, 'id'>) => string
@@ -182,6 +184,17 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
         const campos = soColunas(mudancas)
         mudar({ trabalhos: trocar(atual.current.trabalhos, id, campos) })
         gravar(() => supabase.from('trabalhos').update(campos).eq('id', id))
+      },
+      apagarTrabalho(id) {
+        // O banco apaga junto o que é só deste projeto; a tela faz o mesmo.
+        const outros = <T extends { trabalho_id: string | null }>(lista: T[]) => lista.filter((i) => i.trabalho_id !== id)
+        mudar({
+          trabalhos: atual.current.trabalhos.filter((t) => t.id !== id),
+          conversas: outros(atual.current.conversas),
+          verificacoes: outros(atual.current.verificacoes),
+          historico: outros(atual.current.historico),
+        })
+        gravar(() => supabase.from('trabalhos').delete().eq('id', id))
       },
       reorganizar(ids, mudanca) {
         const lista = atual.current.trabalhos

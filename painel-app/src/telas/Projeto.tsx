@@ -1,6 +1,7 @@
 import { ArrowLeft, Check, ExternalLink, GitBranch, Globe, Mail, MessageCircle, Pencil } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
+import { ApagarProjeto } from '../componentes/ApagarProjeto'
 import { useAvisar } from '../componentes/Avisos'
 import { Cobrancas } from '../componentes/Cobrancas'
 import { Conversas } from '../componentes/Conversas'
@@ -198,6 +199,7 @@ function Detalhes({ trabalho }: { trabalho: Trabalho }) {
         <div className="detalhes-principal">
           <Cobrancas trabalhoId={trabalho.id} />
           <Conversas trabalho={trabalho} />
+          <ApagarProjeto trabalho={trabalho} />
         </div>
       </div>
     </>
