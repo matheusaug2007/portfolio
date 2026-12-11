@@ -2783,3 +2783,109 @@ body:has(dialog[open]) {
 .secao-dentro {
   margin-left: 26px;
 }
+
+/* ---------- Portfólio: textos e prévia ---------- */
+
+.textos-modo {
+  margin-bottom: 16px;
+}
+
+.textos-formulario {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+}
+
+.texto-campo {
+  display: grid;
+  gap: 6px;
+}
+
+.texto-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.texto-topo label {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.texto-topo .texto-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.previa {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--linha-forte);
+  border-radius: 18px;
+  background: #fff;
+  height: calc(100dvh - 300px);
+  min-height: 420px;
+}
+
+.previa-area {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.previa iframe {
+  display: block;
+  border: 0;
+  transform-origin: top left;
+}
+
+.previa-recarregar {
+  position: absolute;
+  z-index: 1;
+  /* À esquerda: à direita fica o botão do WhatsApp do próprio site. */
+  left: 10px;
+  bottom: 10px;
+  background: rgb(0 0 0 / 0.75);
+  color: var(--texto);
+}
+
+/* No celular, uma coisa de cada vez. A outra fica guardada, sem recarregar. */
+@media (max-width: 1099px) {
+  .textos-editar .previa,
+  .textos-previa .textos-formulario {
+    position: absolute;
+    visibility: hidden;
+    pointer-events: none;
+    height: 420px;
+    width: calc(100% - 36px);
+    overflow: hidden;
+    left: -200vw;
+  }
+
+  .textos-previa .previa {
+    height: calc(100dvh - 330px);
+  }
+}
+
+@media (min-width: 1100px) {
+  .textos-modo {
+    display: none;
+  }
+
+  .textos {
+    display: grid;
+    grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+    align-items: start;
+    gap: 28px;
+  }
+
+  /* A prévia acompanha a rolagem. */
+  .textos .previa {
+    position: sticky;
+    top: 20px;
+    height: calc(100dvh - 110px);
+  }
+}

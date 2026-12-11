@@ -3,9 +3,10 @@ import react from '@vitejs/plugin-react'
 import sirv from 'sirv'
 import { defineConfig, type Plugin } from 'vite'
 
-// Só no `npm run dev`: serve o site público (pasta pai) em `/`, para as imagens do site
-// (como a foto antiga, "imagens/...") abrirem aqui também. Não entra no build.
+// Só no `npm run dev`: serve o site público (pasta pai) em `/`, para as imagens do site e a
+// prévia dos textos funcionarem aqui também. Não entra no build.
 function servirSite(): Plugin {
+  const paginas = ['/', '/index.html']
   const liberados = ['/imagens/', '/assets/']
   return {
     name: 'servir-site-na-previa',
@@ -14,7 +15,9 @@ function servirSite(): Plugin {
       const arquivos = sirv(path.resolve(__dirname, '..'), { dev: true })
       servidor.middlewares.use((req, res, next) => {
         const endereco = (req.url ?? '').split('?')[0]
-        if (liberados.some((inicio) => endereco.startsWith(inicio))) return arquivos(req, res, next)
+        if (paginas.includes(endereco) || liberados.some((inicio) => endereco.startsWith(inicio))) {
+          return arquivos(req, res, next)
+        }
         next()
       })
     },
