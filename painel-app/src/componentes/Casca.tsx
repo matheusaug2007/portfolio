@@ -14,7 +14,9 @@ const PORTFOLIO = { para: '/portfolio', nome: 'Portfólio', Icone: Globe }
 
 export function Casca({ sair }: { sair: () => void }) {
   const { pathname } = useLocation()
-  const noFormulario = pathname === '/novo' || pathname.endsWith('/editar') || pathname.startsWith('/portfolio/')
+  // No portfólio, só o editor de projeto é formulário: as abas mantêm a barra de baixo.
+  const editorDoPortfolio = /^\/portfolio\/(?!tecnologias$|secoes$)/.test(pathname)
+  const noFormulario = pathname === '/novo' || pathname.endsWith('/editar') || editorDoPortfolio
 
   useEffect(() => {
     window.scrollTo(0, 0)

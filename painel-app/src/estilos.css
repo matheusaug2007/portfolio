@@ -2678,3 +2678,108 @@ body:has(dialog[open]) {
     transition: none !important;
   }
 }
+
+/* ---------- Portfólio: abas, tecnologias e seções ---------- */
+
+.abas-portfolio {
+  margin-bottom: 18px;
+}
+
+.abas a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--suave);
+  font-size: 15px;
+  font-weight: 550;
+}
+
+.abas a.active {
+  color: var(--texto);
+}
+
+.lista-estreita {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  max-width: 640px;
+}
+
+.tecs {
+  display: grid;
+  gap: 8px;
+}
+
+.tec {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 58px;
+  padding: 6px 8px;
+  border: 1px solid var(--linha);
+  border-radius: 16px;
+  background: var(--superficie);
+}
+
+.tec[data-dnd-dragging] {
+  border-color: var(--suave);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.85);
+}
+
+.tec-alca,
+.tec-remover {
+  display: grid;
+  place-content: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  color: var(--suave);
+}
+
+.tec-alca {
+  cursor: grab;
+  /* O dedo na alça arrasta, não rola a página. */
+  touch-action: none;
+}
+
+.tec-remover:hover {
+  color: var(--atraso);
+}
+
+.tec-nome {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.tec.oculta .tec-nome,
+.secao.oculta > span {
+  color: var(--suave);
+}
+
+.secoes {
+  gap: 8px;
+}
+
+.secao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 14px 8px 18px;
+  border: 1px solid var(--linha);
+  border-radius: 16px;
+  background: var(--superficie);
+  font-weight: 600;
+}
+
+/* Partes que ficam dentro do Sobre. */
+.secao-dentro {
+  margin-left: 26px;
+}

@@ -1,6 +1,7 @@
 // Perfil do site, lido e gravado nas tabelas que o site já usa:
 // site_content (textos) e skills (tecnologias). Nada é renomeado. A vitrine fica em ../portfolio.
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useAvisar } from '../componentes/Avisos'
 import { trocarNome } from '../lib/contato'
 import { novoId } from '../lib/formatos'
 import type { ImagemPronta } from '../lib/imagem'
@@ -74,6 +75,11 @@ interface Contexto {
   tecnologias: Tecnologia[]
   salvar: (pedido: PedidoDeSalvar) => Promise<{ trocouNome: boolean }>
   recarregar: () => Promise<void>
+  // Na aba Tecnologias cada toque já grava.
+  adicionarTecnologia: (nome: string) => void
+  alternarTecnologia: (id: string) => void
+  removerTecnologia: (id: string) => void
+  ordenarTecnologias: (ids: string[]) => void
 }
 
 /** A foto antiga é um caminho do site ("imagens/..."): precisa da barra para abrir daqui. */
@@ -101,6 +107,11 @@ const ValorContexto = createContext<Contexto | null>(null)
 export function ProvedorPerfil({ children }: { children: ReactNode }) {
   const [estado, setEstado] = useState<Estado | null>(null)
   const [falhou, setFalhou] = useState(false)
+  const avisar = useAvisar()
+  // Cópia sempre atual da lista, e uma fila para gravar na ordem em que foi pedido.
+  const tecnologiasAtuais = useRef<Tecnologia[]>([])
+  tecnologiasAtuais.current = estado?.tecnologias ?? []
+  const fila = useRef(Promise.resolve())
 
   const recarregar = useCallback(async () => {
     setFalhou(false)
@@ -179,6 +190,57 @@ export function ProvedorPerfil({ children }: { children: ReactNode }) {
     [estado, recarregar],
   )
 
+  const acoesDeTecnologia = useMemo(() => {
+    function mudar(tecnologias: Tecnologia[]) {
+      tecnologiasAtuais.current = tecnologias
+      setEstado((atual) => atual && { ...atual, tecnologias })
+    }
+
+    /** A tela muda na hora e o banco é gravado logo atrás. Se falhar, volta ao que está no banco. */
+    function gravar(operacao: () => PromiseLike<{ error: unknown }>, sucesso?: string) {
+      fila.current = fila.current.then(async () => {
+        try {
+          const { error } = await operacao()
+          if (error) throw error
+          if (sucesso) avisar(sucesso)
+        } catch (erro) {
+          console.error(erro)
+          avisar('Não foi possível salvar', undefined, true)
+          recarregar()
+        }
+      })
+    }
+
+    return {
+      adicionarTecnologia(nome: string) {
+        const lista = tecnologiasAtuais.current
+        const nova = { id: novoId(), name: nome, visible: true, position: Math.max(0, ...lista.map((t) => t.position)) + 1 }
+        mudar([...lista, nova])
+        gravar(() => supabase.from('skills').insert(nova), `${nome} adicionada`)
+      },
+      alternarTecnologia(id: string) {
+        const atual = tecnologiasAtuais.current.find((t) => t.id === id)
+        if (!atual) return
+        const visible = !atual.visible
+        mudar(tecnologiasAtuais.current.map((t) => (t.id === id ? { ...t, visible } : t)))
+        gravar(() => supabase.from('skills').update({ visible }).eq('id', id))
+      },
+      removerTecnologia(id: string) {
+        mudar(tecnologiasAtuais.current.filter((t) => t.id !== id))
+        gravar(() => supabase.from('skills').delete().eq('id', id), 'Tecnologia removida')
+      },
+      ordenarTecnologias(ids: string[]) {
+        const antes = new Map(tecnologiasAtuais.current.map((t) => [t.id, t]))
+        const nova = ids.filter((id) => antes.has(id)).map((id, i) => ({ ...antes.get(id)!, position: i + 1 }))
+        const mudaram = nova.filter((t) => antes.get(t.id)!.position !== t.position)
+        mudar(nova)
+        if (mudaram.length === 0) return
+        // Uma só gravação para a lista toda: ou muda tudo, ou nada.
+        gravar(() => supabase.from('skills').upsert(mudaram, { onConflict: 'id' }), 'Ordem salva')
+      },
+    }
+  }, [avisar, recarregar])
+
   const valor = useMemo<Contexto>(
     () => ({
       carregado: estado !== null,
@@ -187,8 +249,9 @@ export function ProvedorPerfil({ children }: { children: ReactNode }) {
       tecnologias: estado?.tecnologias ?? [],
       salvar,
       recarregar,
+      ...acoesDeTecnologia,
     }),
-    [estado, falhou, salvar, recarregar],
+    [estado, falhou, salvar, recarregar, acoesDeTecnologia],
   )
 
   return <ValorContexto.Provider value={valor}>{children}</ValorContexto.Provider>
