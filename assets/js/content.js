@@ -115,12 +115,13 @@
     if (!content.error && content.data) applyContent(Object.fromEntries(content.data.map((r) => [r.key, r.value])));
     if (!projects.error && projects.data && projects.data.length) renderProjects(projects.data);
     if (!skills.error && skills.data && skills.data.length) renderSkills(skills.data);
-    // Nenhum projeto visível (e a consulta deu certo): a seção some, em vez de voltarem
-    // os projetos antigos escritos no HTML. Com erro na consulta, o HTML continua valendo.
-    const noProjects = !projects.error && Array.isArray(projects.data) && projects.data.length === 0;
+    // Nada visível (e a consulta deu certo): o bloco some, em vez de voltar o conteúdo
+    // antigo escrito no HTML. Com erro na consulta, o HTML continua valendo.
+    const empty = (r) => !r.error && Array.isArray(r.data) && r.data.length === 0;
+    const extra = [].concat(empty(projects) ? ['projects'] : [], empty(skills) ? ['about_skills', 'marquee'] : []);
     // Se a tabela ainda não existir (ou der erro), nenhuma seção é ocultada.
-    if (!sections.error && sections.data) applySections(sections.data, noProjects ? ['projects'] : []);
-    else if (noProjects) applySections([], ['projects']);
+    if (!sections.error && sections.data) applySections(sections.data, extra);
+    else if (extra.length) applySections([], extra);
   }
 
   // ── Seções ocultas pelo painel ───────────────────
@@ -214,14 +215,6 @@
     // Frase em destaque: o rótulo de acessibilidade acompanha o texto
     const manifesto = document.getElementById('manifesto');
     if (manifesto && c.manifesto_text) manifesto.setAttribute('aria-label', c.manifesto_text.replace(/\|/g, ''));
-
-    // Faixa de tecnologias (um item por linha; o conteúdo é duplicado para o loop ficar contínuo)
-    const track = document.querySelector('.marquee-track');
-    const marquee = (c.marquee_items || '').split('\n').map((l) => l.trim()).filter(Boolean);
-    if (track && marquee.length) {
-      track.replaceChildren();
-      [0, 1].forEach(() => marquee.forEach((t) => track.appendChild(el('span', 'marquee-item', t))));
-    }
 
     // Terminal do início: skills separadas por vírgula
     const termSkills = document.getElementById('terminalSkills');
@@ -342,7 +335,19 @@
     if (open) screen.appendChild(open);
   }
 
+  // A faixa que rola usa as mesmas tecnologias do Sobre. O conteúdo vai duplicado para o
+  // loop ficar contínuo, e uma lista curta é repetida para não sobrar buraco na tela.
+  function renderMarquee(names) {
+    const track = document.querySelector('.marquee-track');
+    if (!track || !names.length) return;
+    let half = names;
+    while (half.length < 8) half = half.concat(names);
+    track.replaceChildren();
+    [0, 1].forEach(() => half.forEach((t) => track.appendChild(el('span', 'marquee-item', t))));
+  }
+
   function renderSkills(list) {
+    renderMarquee(list.map((s) => s.name));
     const box = document.getElementById('skillsContainer');
     if (!box) return;
     box.replaceChildren();
