@@ -1,10 +1,10 @@
-# Não publicar ferramentas de desenvolvimento nem o código-fonte do painel.
-# O painel é publicado já compilado em /admin (gerado por `npm run build` em admin-app).
-# O painel novo, do mesmo jeito: /painel, gerado por `npm run build` em painel-app.
+# Não publicar ferramentas de desenvolvimento, instruções internas nem o código-fonte
+# do painel. O painel é publicado já compilado em /painel (gerado por `npm run build`
+# em painel-app).
+CLAUDE.md
 _bmad
 _bmad-output
 .claude
-admin-app
 painel-app
 
 prototipos

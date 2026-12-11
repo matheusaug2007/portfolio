@@ -1947,7 +1947,7 @@ footer {
   to { opacity: 1; transform: none; }
 }
 
-/* ─── Seções ocultas pelo painel (/admin → Seções) ───
+/* ─── Seções ocultas pelo painel (/painel → Portfólio → Seções) ───
    content.js usa o atributo [hidden]; theme-init.js usa as classes hide-* (lembradas da última visita)
    para a seção nem aparecer antes de o Supabase responder. */
 [data-section][hidden] { display: none !important; }

@@ -4,6 +4,11 @@
       "source": "/index.html",
       "destination": "/",
       "permanent": true
+    },
+    {
+      "source": "/admin/:resto*",
+      "destination": "/painel/",
+      "permanent": false
     }
   ],
   "headers": [
@@ -42,19 +47,6 @@
     },
     {
       "source": "/painel(.*)",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, nofollow"
-        },
-        {
-          "key": "Cache-Control",
-          "value": "no-store"
-        }
-      ]
-    },
-    {
-      "source": "/admin(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

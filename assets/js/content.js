@@ -377,7 +377,7 @@
   ]);
 
   // ── Modo prévia ───────────────────────────────────
-  // Só ativo quando o site roda dentro de um iframe do mesmo domínio (painel /admin).
+  // Só ativo quando o site roda dentro de um iframe do mesmo domínio (o /painel).
   // Aceita apenas mensagens do mesmo origin e só aplica texto (textContent), sem salvar nada.
   if (window.parent !== window) {
     document.documentElement.classList.add('in-preview'); // prévia do painel: mostra todos os textos
