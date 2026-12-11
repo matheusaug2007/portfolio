@@ -16,6 +16,9 @@
   --arquivado: #5c5c5c;
   --atraso: #d08982;
 
+  /* Cor dos gráficos de visitas. */
+  --visita: #3987e5;
+
   --barra-altura: 68px;
   color-scheme: dark;
 }
@@ -3150,4 +3153,336 @@ body:has(dialog[open]) {
 .conta-fim {
   display: grid;
   gap: 10px;
+}
+
+/* ---------- Visitas ---------- */
+
+.vis-periodos {
+  display: flex;
+  flex: none;
+  padding: 3px;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+}
+
+.vis-periodos button {
+  position: relative;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--suave);
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.vis-periodos button[aria-pressed='true'] {
+  color: var(--texto);
+}
+
+.vis-periodos button span:last-child {
+  position: relative;
+}
+
+.vis-periodo-ativo {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--elevado);
+}
+
+.vis-capa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  padding: 22px 20px 18px;
+  border: 1px solid var(--linha);
+  border-radius: 22px;
+  background: radial-gradient(120% 90% at 0% 0%, rgb(57 135 229 / 0.16), transparent 60%), var(--superficie);
+}
+
+.vis-numero {
+  font-size: 68px;
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.vis-frase {
+  max-width: 30ch;
+  margin-top: 6px;
+  font-size: 17px;
+}
+
+.vis-mudanca {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 12px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--elevado);
+  color: var(--suave);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.vis-mudanca.subiu {
+  color: var(--ativo);
+}
+
+.vis-mudanca.caiu {
+  color: var(--atraso);
+}
+
+.vis-colunas {
+  justify-self: stretch;
+  min-width: 0;
+}
+
+.vis-capa .vis-colunas {
+  margin-top: 26px;
+}
+
+.vis-colunas figcaption {
+  min-height: 20px;
+  margin-bottom: 8px;
+  color: var(--suave);
+  font-size: 13px;
+}
+
+.vis-colunas figcaption strong {
+  color: var(--texto);
+}
+
+.vis-area {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 96px;
+  border-bottom: 1px solid var(--linha-forte);
+}
+
+.vis-area.alta {
+  height: 132px;
+}
+
+.vis-area button {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  padding: 0;
+}
+
+.vis-area button > span {
+  width: 100%;
+  max-width: 34px;
+  border-radius: 4px 4px 0 0;
+  background: var(--visita);
+}
+
+.vis-area button > span.zero {
+  min-height: 2px;
+  background: var(--linha-forte);
+}
+
+.vis-area button.marcada > span {
+  filter: brightness(1.35);
+}
+
+.vis-nomes {
+  display: flex;
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.vis-nomes span {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+  color: var(--suave);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.vis-grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.vis-cartao {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--linha);
+  border-radius: 22px;
+  background: var(--superficie);
+}
+
+@media (min-width: 900px) {
+  .vis-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vis-cartao.largo {
+    grid-column: 1 / -1;
+  }
+}
+
+.vis-caminho,
+.vis-ranking {
+  display: grid;
+  gap: 13px;
+}
+
+.vis-linha-topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.vis-linha-topo > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vis-linha-topo small {
+  display: inline-block;
+  min-width: 40px;
+  color: var(--suave);
+  font-size: 12.5px;
+  text-align: right;
+}
+
+.vis-trilho {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--elevado);
+}
+
+.vis-trilho span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--visita);
+}
+
+.vis-caminho .vis-trilho {
+  height: 12px;
+  border-radius: 6px;
+}
+
+.vis-caminho .vis-trilho span {
+  border-radius: 6px;
+}
+
+.vis-nota {
+  color: var(--suave);
+  font-size: 13.5px;
+}
+
+.vis-contatos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vis-contatos li {
+  padding: 5px 12px;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+.vis-divisao {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 7px;
+}
+
+.vis-divisao span {
+  flex-basis: 0;
+  background: var(--visita);
+}
+
+.vis-divisao span + span {
+  background: #6b6b6b;
+}
+
+.vis-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-size: 14px;
+}
+
+.vis-legenda i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--visita);
+}
+
+.vis-legenda li + li i {
+  background: #6b6b6b;
+}
+
+.vis-chamada {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 34px;
+  padding: 14px 18px;
+  border: 1px solid var(--linha);
+  border-radius: 18px;
+  background: radial-gradient(100% 140% at 0% 0%, rgb(57 135 229 / 0.16), transparent 65%), var(--superficie);
+}
+
+.vis-chamada:hover {
+  border-color: var(--linha-forte);
+}
+
+.vis-chamada > span:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin-right: auto;
+}
+
+.vis-chamada small {
+  color: var(--suave);
+  font-size: 13px;
+}
+
+.vis-mini {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 2px;
+  height: 32px;
+}
+
+.vis-mini i {
+  width: 6px;
+  border-radius: 2px 2px 0 0;
+  background: var(--visita);
+}
+
+.vis-chamada svg {
+  flex: none;
+  color: var(--suave);
 }

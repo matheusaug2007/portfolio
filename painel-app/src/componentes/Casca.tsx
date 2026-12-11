@@ -1,4 +1,4 @@
-import { CalendarDays, Globe, House, Inbox, Layers, PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react'
+import { CalendarDays, ChartColumn, Globe, House, Inbox, Layers, PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
@@ -11,7 +11,8 @@ const INICIO = { para: '/', nome: 'Início', Icone: House }
 const PROJETOS = { para: '/projetos', nome: 'Projetos', Icone: Layers }
 const ORCAMENTOS = { para: '/orcamentos', nome: 'Orçamentos', Icone: Inbox }
 const CALENDARIO = { para: '/calendario', nome: 'Calendário', Icone: CalendarDays }
-// No celular a barra de baixo já está cheia: o portfólio abre pela Conta.
+// No celular a barra de baixo já está cheia: as visitas abrem pelo Início e o portfólio pela Conta.
+const VISITAS = { para: '/visitas', nome: 'Visitas', Icone: ChartColumn }
 const PORTFOLIO = { para: '/portfolio', nome: 'Portfólio', Icone: Globe }
 
 // O aparelho lembra se o menu ficou recolhido.
@@ -94,7 +95,7 @@ export function Casca({ sair }: { sair: () => void }) {
             {recolhido ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
           </button>
         </div>
-        <nav aria-label="Principal">{[INICIO, PROJETOS, ORCAMENTOS, CALENDARIO, PORTFOLIO].map(naLateral)}</nav>
+        <nav aria-label="Principal">{[INICIO, PROJETOS, ORCAMENTOS, CALENDARIO, VISITAS, PORTFOLIO].map(naLateral)}</nav>
         <Link to="/novo" className="botao" title={recolhido ? 'Novo projeto' : undefined}>
           <Plus size={18} /> <span className="lateral-texto">Novo projeto</span>
         </Link>
