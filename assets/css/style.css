@@ -774,6 +774,16 @@ section {
   align-items: center;
 }
 
+/* Sem foto (removida no painel): só o texto, no meio. */
+.about-grid.no-photo {
+  grid-template-columns: minmax(0, 720px);
+  justify-content: center;
+}
+
+.about-grid.no-photo .about-photo-container {
+  display: none;
+}
+
 .about-photo-container {
   display: flex;
   justify-content: center;

@@ -233,6 +233,12 @@
       });
     }
 
+    // Foto removida no painel: a coluna dela some e o texto ocupa o lugar.
+    const photoBox = document.querySelector('.about-photo-container');
+    if (photoBox && typeof c.about_photo_url === 'string') {
+      photoBox.parentElement.classList.toggle('no-photo', c.about_photo_url === '');
+    }
+
     // Foto do Sobre (se vier uma URL externa, tira o srcset otimizado do
     // HTML para o navegador não continuar usando a foto antiga)
     const photo = document.querySelector('img.about-photo');

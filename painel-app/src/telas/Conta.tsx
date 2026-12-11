@@ -1,40 +1,24 @@
-import { ArrowRight, ArrowUpRight, Briefcase, Camera, GitBranch, Globe, LoaderCircle, LogOut, Mail, MessageCircle, Plus, User, X } from 'lucide-react'
-import { motion } from 'motion/react'
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import { ArrowRight, Camera, ChevronDown, LoaderCircle, LogOut, User } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import { AvisoAoSair } from '../componentes/AvisoAoSair'
 import { useAvisar } from '../componentes/Avisos'
 import { BarraSalvar, type EstadoSalvar } from '../componentes/BarraSalvar'
+import { BotaoInstalar } from '../componentes/BotaoInstalar'
 import { Campo } from '../componentes/Campo'
 import { Confirmar } from '../componentes/Confirmar'
-import { Copiar } from '../componentes/Copiar'
+import { Expansivel } from '../componentes/Expansivel'
 import { Marca } from '../componentes/Marca'
-import { Numero } from '../componentes/Numero'
-import { useDados } from '../dados/Dados'
 import { emailValido, formatarTelefone, lerTelefone, linkHttpsValido } from '../lib/contato'
-import { moeda, novoId } from '../lib/formatos'
 import { comoEndereco, prepararImagem, tamanhoLegivel, type ImagemPronta } from '../lib/imagem'
-import { entrada } from '../lib/movimento'
-import { BotaoInstalar } from '../componentes/BotaoInstalar'
-import { enderecoDaFoto, usePerfil, type Perfil, type Tecnologia } from '../perfil/Perfil'
-import { usePortfolio } from '../portfolio/Portfolio'
+import { enderecoDaFoto, usePerfil, type Perfil } from '../perfil/Perfil'
 
-const SITE = 'https://www.matheuscode.dev.br/'
 const MAXIMO_TEXTO = 2000
-const MAXIMO_TECNOLOGIA = 40
 
 /** O que a tela edita: igual ao perfil, só com o telefone do jeito que se digita. */
 type Texto = Perfil
 
-interface ItemTecnologia {
-  id?: string
-  chave: string
-  name: string
-}
-
 const dePerfil = (perfil: Perfil): Texto => ({ ...perfil, whatsapp: formatarTelefone(perfil.whatsapp) })
-const deTecnologias = (lista: Tecnologia[]): ItemTecnologia[] =>
-  lista.map((t) => ({ id: t.id, chave: t.id, name: t.name }))
 
 /** Do que está na tela para o que vai ao banco. */
 const paraPerfil = (texto: Texto): Perfil => ({
@@ -63,8 +47,28 @@ function validar(perfil: Perfil): Partial<Record<keyof Perfil, string>> {
   return erros
 }
 
+type Parte = 'dados' | 'contato' | 'sobre'
+
+const PARTE_DO_CAMPO: Partial<Record<keyof Perfil, Parte>> = {
+  nome: 'dados',
+  atuacao: 'dados',
+  formacao: 'dados',
+  whatsapp: 'contato',
+  email: 'contato',
+  github: 'contato',
+  linkedin: 'contato',
+  sobre1: 'sobre',
+}
+
+const CONTATOS = [
+  { campo: 'whatsapp', nome: 'WhatsApp', tipo: 'tel' },
+  { campo: 'email', nome: 'E-mail', tipo: 'email' },
+  { campo: 'github', nome: 'GitHub', tipo: 'url' },
+  { campo: 'linkedin', nome: 'LinkedIn', tipo: 'url' },
+] as const
+
 export function Conta() {
-  const { perfil, tecnologias, falhou, recarregar } = usePerfil()
+  const { perfil, falhou, recarregar } = usePerfil()
 
   if (!perfil) {
     return falhou ? (
@@ -80,25 +84,22 @@ export function Conta() {
       </div>
     )
   }
-  return <Edicao perfil={perfil} tecnologias={tecnologias} />
+  return <Edicao perfil={perfil} />
 }
 
-function Edicao({ perfil, tecnologias }: { perfil: Perfil; tecnologias: Tecnologia[] }) {
-  const { projetos } = usePortfolio()
-  const noSite = projetos.filter((p) => p.visible).length
+function Edicao({ perfil }: { perfil: Perfil }) {
   const { sair } = useOutletContext<{ sair: () => void }>()
-  const { trabalhos, clientes, cobrancas } = useDados()
-  const { salvar } = usePerfil()
+  const { salvar, tecnologias } = usePerfil()
   const avisar = useAvisar()
 
   const [texto, setTexto] = useState(() => dePerfil(perfil))
-  const [itens, setItens] = useState(() => deTecnologias(tecnologias))
   const [foto, setFoto] = useState<{ pronta: ImagemPronta; previa: string } | null>(null)
-  const [novaTecnologia, setNovaTecnologia] = useState('')
   const [erros, setErros] = useState<Partial<Record<keyof Perfil, string>>>({})
   const [estado, setEstado] = useState<EstadoSalvar>('parado')
   const [preparando, setPreparando] = useState(false)
   const [confirmarSair, setConfirmarSair] = useState(false)
+  // Tudo começa fechado, e só uma parte fica aberta por vez.
+  const [aberta, setAberta] = useState<Parte | null>(null)
   const escolhaDeFoto = useRef<HTMLInputElement>(null)
 
   const mudar = (campo: keyof Perfil, valor: string) => {
@@ -109,7 +110,6 @@ function Edicao({ perfil, tecnologias }: { perfil: Perfil; tecnologias: Tecnolog
 
   function recomecar() {
     setTexto(dePerfil(perfil))
-    setItens(deTecnologias(tecnologias))
     setFoto(null)
     setErros({})
   }
@@ -123,13 +123,10 @@ function Edicao({ perfil, tecnologias }: { perfil: Perfil; tecnologias: Tecnolog
     }
     recomecar()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [perfil, tecnologias])
+  }, [perfil])
 
   const novo = paraPerfil(texto)
-  const mudouCampos = (Object.keys(perfil) as (keyof Perfil)[]).some((campo) => novo[campo] !== perfil[campo])
-  const mudouTecnologias =
-    itens.length !== tecnologias.length || itens.some((item, i) => item.id !== tecnologias[i]?.id)
-  const sujo = mudouCampos || mudouTecnologias || foto !== null
+  const sujo = foto !== null || (Object.keys(perfil) as (keyof Perfil)[]).some((campo) => novo[campo] !== perfil[campo])
 
   async function escolherFoto(arquivo: File | undefined) {
     if (!arquivo) return
@@ -145,29 +142,28 @@ function Edicao({ perfil, tecnologias }: { perfil: Perfil; tecnologias: Tecnolog
     }
   }
 
-  function adicionarTecnologia(evento: FormEvent) {
-    evento.preventDefault()
-    const nome = novaTecnologia.trim()
-    if (!nome) return
-    if (nome.length > MAXIMO_TECNOLOGIA) return avisar(`No máximo ${MAXIMO_TECNOLOGIA} letras.`, undefined, true)
-    if (itens.some((item) => item.name.toLowerCase() === nome.toLowerCase())) {
-      return avisar('Essa tecnologia já está na lista.', undefined, true)
-    }
-    setItens([...itens, { chave: novoId(), name: nome }])
-    setNovaTecnologia('')
+  function removerFoto() {
+    setFoto(null)
+    mudar('foto', '')
   }
 
   async function aoSalvar() {
     const achados = validar(novo)
     setErros(achados)
-    if (Object.keys(achados).length > 0) return avisar('Confira os campos marcados', undefined, true)
+    const comErro = (Object.keys(achados) as (keyof Perfil)[])[0]
+    if (comErro) {
+      // Abre a parte do primeiro erro, para ele não ficar escondido.
+      setAberta(PARTE_DO_CAMPO[comErro] ?? null)
+      return avisar('Confira os campos marcados', undefined, true)
+    }
 
     setEstado('salvando')
     try {
       const { trocouNome } = await salvar({
         perfil: novo,
         fotoNova: foto?.pronta ?? null,
-        tecnologias: itens.map(({ id, name }) => ({ id, name })),
+        // As tecnologias são editadas na aba delas: aqui vão como estão.
+        tecnologias: tecnologias.map(({ id, name }) => ({ id, name })),
       })
       setEstado('salvo')
       avisar(trocouNome ? 'Salvo. O nome também mudou no Sobre e no rodapé.' : 'Salvo. O site já mostra as mudanças.')
@@ -178,69 +174,25 @@ function Edicao({ perfil, tecnologias }: { perfil: Perfil; tecnologias: Tecnolog
     }
   }
 
-  const somar = (pagas: boolean) =>
-    cobrancas.filter((c) => Boolean(c.pago_em) === pagas).reduce((soma, c) => soma + c.valor, 0)
-
-  const numeros = [
-    { nome: 'Projetos', texto: String(trabalhos.length), para: '/projetos' },
-    { nome: 'Clientes', texto: String(clientes.length) },
-    { nome: 'Recebido', texto: moeda(somar(true)) },
-    { nome: 'A receber', texto: moeda(somar(false)), para: '/projetos?receber=1' },
-  ]
-
-  const telefone = lerTelefone(texto.whatsapp)
-  const contatos = [
-    {
-      campo: 'whatsapp',
-      nome: 'WhatsApp',
-      Icone: MessageCircle,
-      tipo: 'tel',
-      link: telefone ? `https://wa.me/${telefone}` : '',
-    },
-    {
-      campo: 'email',
-      nome: 'E-mail',
-      Icone: Mail,
-      tipo: 'email',
-      link: emailValido(novo.email) ? `mailto:${novo.email}` : '',
-    },
-    { campo: 'github', nome: 'GitHub', Icone: GitBranch, tipo: 'url', link: linkHttpsValido(novo.github) ? novo.github : '' },
-    {
-      campo: 'linkedin',
-      nome: 'LinkedIn',
-      Icone: Briefcase,
-      tipo: 'url',
-      link: linkHttpsValido(novo.linkedin) ? novo.linkedin : '',
-    },
-  ] as const
-
-  // Cada bloco entra um pouco depois do anterior.
-  const entrar = (ordem: number) => ({
-    variants: entrada,
-    custom: ordem * 2,
-    initial: 'fora',
-    animate: 'dentro',
-  })
-
   const aparecerBarra = sujo || estado !== 'parado'
   const imagem = foto?.previa ?? enderecoDaFoto(texto.foto)
+  const parte = (nome: Parte) => ({
+    aberta: aberta === nome,
+    aoTocar: () => setAberta(aberta === nome ? null : nome),
+  })
 
   return (
-    <div className={aparecerBarra ? 'com-barra-salvar' : undefined}>
-      <header className="topo">
-        <h1>Conta</h1>
-      </header>
-
-      <motion.section className="perfil perfil-edicao" {...entrar(0)}>
+    <div className={aparecerBarra ? 'conta com-barra-salvar' : 'conta'}>
+      <div className="conta-eu">
         <button
           type="button"
-          className="perfil-foto"
-          aria-label="Trocar foto"
+          className="conta-foto"
+          aria-label={imagem ? 'Trocar foto' : 'Adicionar foto'}
           disabled={preparando}
           onClick={() => escolhaDeFoto.current?.click()}
         >
-          {imagem ? <img src={imagem} alt={`Foto de ${novo.nome}`} /> : <User size={36} />}
-          <span className="perfil-foto-camera">
+          {imagem ? <img src={imagem} alt={`Foto de ${novo.nome}`} /> : <User size={44} />}
+          <span className="conta-foto-camera">
             {preparando ? <LoaderCircle size={16} className="girar" /> : <Camera size={16} />}
           </span>
         </button>
@@ -257,196 +209,102 @@ function Edicao({ perfil, tecnologias }: { perfil: Perfil; tecnologias: Tecnolog
           }}
         />
 
-        <div className="perfil-campos">
-          <Campo erro={erros.nome}>
-            <input
-              className="campo campo-nome"
-              placeholder="Nome"
-              aria-label="Nome"
-              aria-invalid={Boolean(erros.nome)}
-              maxLength={60}
-              value={texto.nome}
-              onChange={(e) => mudar('nome', e.target.value)}
-            />
-          </Campo>
-          <Campo erro={erros.atuacao}>
-            <input
-              className="campo"
-              placeholder="Atuação"
-              aria-label="Atuação"
-              aria-invalid={Boolean(erros.atuacao)}
-              maxLength={80}
-              value={texto.atuacao}
-              onChange={(e) => mudar('atuacao', e.target.value)}
-            />
-          </Campo>
-          <Campo erro={erros.formacao}>
-            <input
-              className="campo"
-              placeholder="Formação"
-              aria-label="Formação"
-              aria-invalid={Boolean(erros.formacao)}
-              maxLength={80}
-              value={texto.formacao}
-              onChange={(e) => mudar('formacao', e.target.value)}
-            />
-          </Campo>
-        </div>
-      </motion.section>
+        <h1>{novo.nome || 'Conta'}</h1>
+        {novo.atuacao && <p>{novo.atuacao}</p>}
 
-      <motion.div className="numeros" {...entrar(1)}>
-        {numeros.map(({ nome, texto: valor, para }) => {
-          const miolo = (
-            <>
-              <span>{nome}</span>
-              <strong style={{ '--letras': valor.length } as CSSProperties}>
-                <Numero texto={valor} />
-              </strong>
-            </>
-          )
-          return para ? (
-            <Link key={nome} to={para}>
-              {miolo}
-            </Link>
-          ) : (
-            <div key={nome}>{miolo}</div>
-          )
-        })}
-      </motion.div>
-
-      <div className="conta-grade">
-        <motion.section className="bloco" {...entrar(2)}>
-          <header className="bloco-topo">
-            <h2>Contato</h2>
-          </header>
-          <ul className="linhas">
-            {contatos.map(({ campo, nome, Icone, tipo, link }) => (
-              <li key={campo} className="linha contato campo-linha">
-                <Icone size={18} />
-                <Campo erro={erros[campo]}>
-                  <input
-                    className="campo"
-                    type={tipo}
-                    placeholder={nome}
-                    aria-label={nome}
-                    aria-invalid={Boolean(erros[campo])}
-                    value={texto[campo]}
-                    onChange={(e) => mudar(campo, e.target.value)}
-                  />
-                </Campo>
-                <Copiar texto={texto[campo].trim()} nome={nome} />
-                {link ? (
-                  <a className="redondo" href={link} target="_blank" rel="noreferrer" aria-label={`Abrir ${nome}`}>
-                    <ArrowUpRight size={17} />
-                  </a>
-                ) : (
-                  <span className="redondo desligado" aria-hidden="true">
-                    <ArrowUpRight size={17} />
-                  </span>
-                )}
-              </li>
-            ))}
-            <li className="linha contato campo-linha">
-              <Globe size={18} />
-              <Campo>
-                <input className="campo" aria-label="Site" value="matheuscode.dev.br" readOnly />
-              </Campo>
-              <Copiar texto={SITE} nome="Site" />
-              <a className="redondo" href={SITE} target="_blank" rel="noreferrer" aria-label="Abrir Site">
-                <ArrowUpRight size={17} />
-              </a>
-            </li>
-          </ul>
-        </motion.section>
-
-        <motion.div className="conta-coluna" {...entrar(3)}>
-          <section className="bloco">
-            <header className="bloco-topo">
-              <h2>Sobre</h2>
-            </header>
-            <Campo erro={erros.sobre1}>
-              <textarea
-                className="campo"
-                rows={5}
-                placeholder="Primeiro parágrafo"
-                aria-label="Sobre, primeiro parágrafo"
-                aria-invalid={Boolean(erros.sobre1)}
-                maxLength={MAXIMO_TEXTO}
-                value={texto.sobre1}
-                onChange={(e) => mudar('sobre1', e.target.value)}
-              />
-            </Campo>
-            <Campo>
-              <textarea
-                className="campo"
-                rows={4}
-                placeholder="Segundo parágrafo"
-                aria-label="Sobre, segundo parágrafo"
-                maxLength={MAXIMO_TEXTO}
-                value={texto.sobre2}
-                onChange={(e) => mudar('sobre2', e.target.value)}
-              />
-            </Campo>
-          </section>
-
-          <section className="bloco">
-            <header className="bloco-topo">
-              <h2>Tecnologias</h2>
-            </header>
-            {itens.length > 0 && (
-              <ul className="chips">
-                {itens.map((item) => (
-                  <li key={item.chave} className="chip">
-                    {item.name}
-                    <button
-                      type="button"
-                      aria-label={`Remover ${item.name}`}
-                      onClick={() => setItens(itens.filter((outro) => outro.chave !== item.chave))}
-                    >
-                      <X size={14} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <form className="chips-novo" onSubmit={adicionarTecnologia}>
-              <input
-                className="campo"
-                placeholder="Nova tecnologia"
-                aria-label="Nova tecnologia"
-                maxLength={MAXIMO_TECNOLOGIA}
-                value={novaTecnologia}
-                onChange={(e) => setNovaTecnologia(e.target.value)}
-              />
-              <button type="submit" className="redondo" aria-label="Adicionar tecnologia" disabled={!novaTecnologia.trim()}>
-                <Plus size={18} />
-              </button>
-            </form>
-          </section>
-
-          <section className="bloco">
-            <header className="bloco-topo">
-              <h2>Portfólio</h2>
-            </header>
-            <div className="atalhos">
-              <Link to="/portfolio">
-                Gerenciar portfólio
-                {projetos.length > 0 && <b className="contagem">{noSite} no site</b>}
-                <ArrowRight size={16} />
-              </Link>
-            </div>
-          </section>
-
-          <BotaoInstalar />
-
-          <button
-            type="button"
-            className="botao botao-contorno"
-            onClick={() => (sujo ? setConfirmarSair(true) : sair())}
-          >
-            <LogOut size={18} /> Sair
+        <div className="conta-foto-acoes">
+          <button type="button" className="texto-botao" disabled={preparando} onClick={() => escolhaDeFoto.current?.click()}>
+            {imagem ? 'Trocar foto' : 'Adicionar foto'}
           </button>
-        </motion.div>
+          {imagem && (
+            <button type="button" className="texto-botao" onClick={removerFoto}>
+              Remover foto
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="conta-partes">
+        <Secao titulo="Dados" {...parte('dados')}>
+          {(
+            [
+              { campo: 'nome', nome: 'Nome', maximo: 60 },
+              { campo: 'atuacao', nome: 'Atuação', maximo: 80 },
+              { campo: 'formacao', nome: 'Formação', maximo: 80 },
+            ] as const
+          ).map(({ campo, nome, maximo }) => (
+            <label key={campo} className="conta-campo">
+              {nome}
+              <Campo erro={erros[campo]}>
+                <input
+                  className="campo"
+                  aria-label={nome}
+                  aria-invalid={Boolean(erros[campo])}
+                  maxLength={maximo}
+                  value={texto[campo]}
+                  onChange={(e) => mudar(campo, e.target.value)}
+                />
+              </Campo>
+            </label>
+          ))}
+        </Secao>
+
+        <Secao titulo="Contato" {...parte('contato')}>
+          {CONTATOS.map(({ campo, nome, tipo }) => (
+            <label key={campo} className="conta-campo">
+              {nome}
+              <Campo erro={erros[campo]}>
+                <input
+                  className="campo"
+                  type={tipo}
+                  aria-label={nome}
+                  aria-invalid={Boolean(erros[campo])}
+                  value={texto[campo]}
+                  onChange={(e) => mudar(campo, e.target.value)}
+                />
+              </Campo>
+            </label>
+          ))}
+        </Secao>
+
+        <Secao titulo="Sobre" {...parte('sobre')}>
+          <Campo erro={erros.sobre1}>
+            <textarea
+              className="campo"
+              rows={5}
+              placeholder="Primeiro parágrafo"
+              aria-label="Sobre, primeiro parágrafo"
+              aria-invalid={Boolean(erros.sobre1)}
+              maxLength={MAXIMO_TEXTO}
+              value={texto.sobre1}
+              onChange={(e) => mudar('sobre1', e.target.value)}
+            />
+          </Campo>
+          <Campo>
+            <textarea
+              className="campo"
+              rows={4}
+              placeholder="Segundo parágrafo"
+              aria-label="Sobre, segundo parágrafo"
+              maxLength={MAXIMO_TEXTO}
+              value={texto.sobre2}
+              onChange={(e) => mudar('sobre2', e.target.value)}
+            />
+          </Campo>
+        </Secao>
+
+        {/* No celular é por aqui que se chega ao portfólio. */}
+        <Link to="/portfolio" className="conta-linha">
+          Portfólio
+          <ArrowRight size={18} />
+        </Link>
+      </div>
+
+      <div className="conta-fim">
+        <BotaoInstalar />
+        <button type="button" className="botao botao-contorno" onClick={() => (sujo ? setConfirmarSair(true) : sair())}>
+          <LogOut size={18} /> Sair
+        </button>
       </div>
 
       <BarraSalvar visivel={aparecerBarra} estado={estado} aoSalvar={aoSalvar} aoDescartar={recomecar} />
@@ -461,5 +319,21 @@ function Edicao({ perfil, tecnologias }: { perfil: Perfil; tecnologias: Tecnolog
         aoCancelar={() => setConfirmarSair(false)}
       />
     </div>
+  )
+}
+
+function Secao({ titulo, aberta, aoTocar, children }: { titulo: string; aberta: boolean; aoTocar: () => void; children: ReactNode }) {
+  return (
+    <section>
+      <h2>
+        <button type="button" className="conta-linha" aria-expanded={aberta} onClick={aoTocar}>
+          {titulo}
+          <ChevronDown size={18} />
+        </button>
+      </h2>
+      <Expansivel aberto={aberta}>
+        <div className="conta-miolo">{children}</div>
+      </Expansivel>
+    </section>
   )
 }
