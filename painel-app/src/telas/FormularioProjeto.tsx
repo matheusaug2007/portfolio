@@ -8,6 +8,7 @@ import { SeletorIcone } from '../componentes/Icone'
 import { ATALHOS_PRAZO, SeletorData } from '../componentes/SeletorData'
 import { useDados, type NovoTrabalho } from '../dados/Dados'
 import { HOSPEDAGENS, NOME_STATUS, NOME_TIPO, STATUS, TIPOS } from '../dados/tipos'
+import { mascararContato } from '../lib/contato'
 
 const NENHUM = 'nenhum'
 const NOVO = 'novo'
@@ -153,7 +154,7 @@ export function FormularioProjeto() {
             placeholder="Telefone ou e-mail"
             aria-label="Contato do cliente"
             value={cliente.contato}
-            onChange={(e) => setCliente({ ...cliente, contato: e.target.value })}
+            onChange={(e) => setCliente({ ...cliente, contato: mascararContato(e.target.value) })}
           />
           <input
             className="campo"

@@ -9,7 +9,7 @@ import { Campo } from '../componentes/Campo'
 import { Confirmar } from '../componentes/Confirmar'
 import { Expansivel } from '../componentes/Expansivel'
 import { Marca } from '../componentes/Marca'
-import { emailValido, formatarTelefone, lerTelefone, linkHttpsValido } from '../lib/contato'
+import { emailValido, formatarTelefone, lerTelefone, linkHttpsValido, mascararTelefone } from '../lib/contato'
 import { comoEndereco, prepararImagem, tamanhoLegivel, type ImagemPronta } from '../lib/imagem'
 import { enderecoDaFoto, usePerfil, type Perfil } from '../perfil/Perfil'
 
@@ -260,7 +260,7 @@ function Edicao({ perfil }: { perfil: Perfil }) {
                   aria-label={nome}
                   aria-invalid={Boolean(erros[campo])}
                   value={texto[campo]}
-                  onChange={(e) => mudar(campo, e.target.value)}
+                  onChange={(e) => mudar(campo, campo === 'whatsapp' ? mascararTelefone(e.target.value) : e.target.value)}
                 />
               </Campo>
             </label>
