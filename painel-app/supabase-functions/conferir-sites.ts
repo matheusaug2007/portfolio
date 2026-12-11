@@ -78,7 +78,8 @@ async function conferir(trabalho: Trabalho): Promise<Resultado> {
     // Não precisa do corpo, só do código.
     await resposta.body?.cancel()
     detalhe = `HTTP ${resposta.status} em ${Date.now() - inicio}ms`
-    if (resposta.status >= 500) estado = 'erro'
+    // 404 é página que não existe: para quem visita, o site está fora do ar.
+    if (resposta.status >= 500 || resposta.status === 404) estado = 'erro'
     else if (resposta.status >= 400) estado = 'atencao'
   } catch (erro) {
     estado = 'erro'
@@ -125,15 +126,29 @@ async function mandarEmail(assunto: string, texto: string): Promise<string | nul
   }
 }
 
-/** Um e-mail só, com quem caiu e quem voltou desde a conferência anterior. */
+/** Anota quem já teve a queda avisada por e-mail. */
+async function anotarAviso(sites: Resultado[], avisadoFora: boolean): Promise<string | null> {
+  if (sites.length === 0) return null
+  const { error } = await supabase
+    .from('verificacoes')
+    .update({ avisado_fora: avisadoFora })
+    .eq('tipo', 'site')
+    .in('trabalho_id', sites.map((r) => r.trabalho_id))
+  return error ? `não deu para anotar o aviso: ${error.message}` : null
+}
+
+/**
+ * Um e-mail só, com quem caiu e ainda não foi avisado, e quem tinha sido avisado e
+ * voltou a responder normalmente. Um site que passa de "fora" para "atenção" não voltou.
+ */
 async function avisarMudancas(
   lista: Trabalho[],
   resultados: Resultado[],
-  antes: Map<string, string>,
+  avisados: Set<string>,
 ): Promise<string | null> {
   const sites = resultados.filter((r) => r.tipo === 'site')
-  const caidos = sites.filter((r) => r.estado === 'erro' && antes.get(r.trabalho_id) !== 'erro')
-  const voltaram = sites.filter((r) => r.estado !== 'erro' && antes.get(r.trabalho_id) === 'erro')
+  const caidos = sites.filter((r) => r.estado === 'erro' && !avisados.has(r.trabalho_id))
+  const voltaram = sites.filter((r) => r.estado === 'ok' && avisados.has(r.trabalho_id))
   if (caidos.length === 0 && voltaram.length === 0) return null
 
   const projeto = (r: Resultado) => lista.find((t) => t.id === r.trabalho_id)!
@@ -147,7 +162,10 @@ async function avisarMudancas(
     ...voltaram.map((r) => `${projeto(r).nome} voltou ao ar.\n${projeto(r).link_site}`),
     `Conferido em ${dataCurta(new Date().toISOString())}.`,
   ].join('\n\n')
-  return mandarEmail(assunto, texto)
+  const erro = await mandarEmail(assunto, texto)
+  // Só anota depois que o e-mail saiu: se falhar, a próxima conferência tenta de novo.
+  if (erro) return erro
+  return (await anotarAviso(caidos, true)) ?? (await anotarAviso(voltaram, false))
 }
 
 function semDeploy(trabalho: Trabalho, detalhe: string): Resultado {
@@ -178,14 +196,18 @@ async function deployVercel(trabalho: Trabalho): Promise<Resultado> {
   const token = Deno.env.get('VERCEL_TOKEN')
   if (!token) return semDeploy(trabalho, 'Deploy: sem token da Vercel')
   const cab = { Authorization: `Bearer ${token}` }
-  // Casa o projeto pelo domínio do link_site; se não achar, tenta pelo nome conhecido.
-  const dominio = trabalho.link_site.replace(/^https?:\/\//, '').replace(/\/.*$/, '')
-  const busca = await fetch(`https://api.vercel.com/v9/projects?search=${encodeURIComponent(dominio.split('.')[0])}`, { headers: cab })
+  // Casa o projeto pelo domínio do link_site, com ou sem "www". Sem casar, não chuta:
+  // mostrar o deploy de outro projeto é pior que não mostrar nenhum.
+  const semWww = (endereco: string) =>
+    endereco.trim().replace(/^https?:\/\//i, '').replace(/[/?#].*$/, '').replace(/^www\./i, '').toLowerCase()
+  const dominio = semWww(trabalho.link_site)
+  const busca = await fetch('https://api.vercel.com/v9/projects?limit=100', { headers: cab })
   if (!busca.ok) return semDeploy(trabalho, `Deploy: Vercel respondeu ${busca.status}`)
   const { projects = [] } = await busca.json()
   const projeto = projects.find((p: any) =>
-    (p.targets?.production?.alias ?? []).includes(dominio) || p.name === 'portfolio-n2pg' && dominio.includes('matheuscode'),
-  ) ?? projects[0]
+    (p.targets?.production?.alias ?? []).some((a: string) => semWww(a) === dominio) ||
+    (p.name === 'portfolio-n2pg' && dominio.includes('matheuscode')),
+  )
   if (!projeto) return semDeploy(trabalho, 'Deploy: projeto não achado na Vercel')
   const r = await fetch(
     `https://api.vercel.com/v6/deployments?projectId=${projeto.id}&limit=1&target=production`,
@@ -283,10 +305,10 @@ Deno.serve(async (req) => {
 
   let erroEmail: string | null = null
   if (resultados.length > 0) {
-    // Como cada site estava antes desta conferência, para avisar só quando muda.
+    // Quais quedas já foram avisadas, para não repetir o e-mail.
     const { data: anteriores, error: erroAnteriores } = await supabase
       .from('verificacoes')
-      .select('trabalho_id, estado')
+      .select('trabalho_id, avisado_fora')
       .eq('tipo', 'site')
 
     const { error: erroGravar } = await supabase
@@ -304,11 +326,14 @@ Deno.serve(async (req) => {
       await supabase.from('historico_verificacoes').delete().lt('verificado_em', corte)
     }
 
-    if (!erroAnteriores) {
-      const antes = new Map<string, string>(anteriores.map((v) => [v.trabalho_id, v.estado]))
-      erroEmail = await avisarMudancas(lista, resultados, antes)
-      if (erroEmail) console.error(erroEmail)
+    if (erroAnteriores) {
+      // Acontece se o SQL da coluna avisado_fora ainda não foi rodado.
+      erroEmail = `não deu para ler os avisos anteriores: ${erroAnteriores.message}`
+    } else {
+      const avisados = new Set<string>(anteriores.filter((v) => v.avisado_fora).map((v) => v.trabalho_id))
+      erroEmail = await avisarMudancas(lista, resultados, avisados)
     }
+    if (erroEmail) console.error(erroEmail)
   }
 
   return Response.json({ conferidos: resultados.length, resultados, erroEmail }, { headers: cors })
