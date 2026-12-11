@@ -21,7 +21,8 @@
 - Colunas novas: também em português, sem abreviações técnicas (ex.: `chave`, `nome`, `visivel`, `posicao`).
 - A tabela `site_content` e as colunas dela já existiam em inglês e não devem ser renomeadas sem o Matheus pedir.
 
-## Painel administrativo (admin-app)
+## Painel (painel-app)
 
-- O painel fica em `admin-app/` (código-fonte) e é compilado para `admin/` com `npm run build`.
-- Migrações SQL ficam em `admin-app/migrations/`. Elas não são aplicadas automaticamente: o Matheus decide quando rodar.
+- O painel fica em `painel-app/` (código-fonte) e é compilado para `painel/` com `npm run build`.
+- Migrações SQL ficam em `painel-app/migracoes/`. Elas não são aplicadas automaticamente: o Matheus decide quando rodar.
+- As funções do Supabase ficam em `painel-app/supabase-functions/`. Mudar o arquivo não publica: é preciso publicar a função no Supabase.
