@@ -7,7 +7,7 @@ import { Copiar } from '../componentes/Copiar'
 import { Escolhas } from '../componentes/Escolhas'
 import { useDados } from '../dados/Dados'
 import { NOME_SITUACAO, type Pedido } from '../dados/tipos'
-import { lerTelefone, primeiroNome } from '../lib/contato'
+import { lerTelefone, linkEmail, primeiroNome } from '../lib/contato'
 import { diaDoPedido } from '../lib/formatos'
 
 export function Orcamento() {
@@ -99,7 +99,7 @@ function Detalhes({ pedido }: { pedido: Pedido }) {
             </a>
           )}
           {porEmail && (
-            <a href={`mailto:${pedido.contato}`}>
+            <a href={linkEmail(pedido.contato)}>
               <Mail size={18} /> E-mail
             </a>
           )}

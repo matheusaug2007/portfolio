@@ -13,6 +13,7 @@ import { Manutencao } from '../componentes/Manutencao'
 import { ATALHOS_PRAZO, SeletorData } from '../componentes/SeletorData'
 import { useDados } from '../dados/Dados'
 import { NOME_STATUS, NOME_TIPO, STATUS, type Trabalho } from '../dados/tipos'
+import { linkEmail } from '../lib/contato'
 import { dataCurta, quando, urgencia } from '../lib/formatos'
 import { usePortfolio } from '../portfolio/Portfolio'
 import { enderecoDaLista } from '../lib/ultimaLista'
@@ -178,7 +179,7 @@ function Detalhes({ trabalho }: { trabalho: Trabalho }) {
                   </a>
                 )}
                 {cliente.contato.includes('@') && (
-                  <a href={`mailto:${cliente.contato}`}>
+                  <a href={linkEmail(cliente.contato)}>
                     <Mail size={18} /> E-mail
                   </a>
                 )}

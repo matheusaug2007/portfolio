@@ -38,6 +38,9 @@ export function lerTelefone(texto: string) {
 
 // Mesma regra que o site usa para aceitar o valor (content.js).
 export const emailValido = (texto: string) => /^[^@\s]+@[^@\s]+$/.test(texto)
+// O contato vem de fora (formulário do site): codificado, um "?bcc=" vira parte do
+// endereço em vez de colocar alguém em cópia no e-mail.
+export const linkEmail = (email: string) => `mailto:${encodeURIComponent(email).replace(/%40/g, '@')}`
 export const linkHttpsValido = (texto: string) => /^https:\/\/\S+$/i.test(texto)
 
 export const primeiroNome = (nome: string) => nome.trim().split(/\s+/)[0] ?? ''
