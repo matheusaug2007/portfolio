@@ -475,6 +475,24 @@
             <i class="fab fa-whatsapp"></i> <span data-content="contact_btn">Iniciar conversa no WhatsApp</span>
           </a>
 
+          <!-- Pedido de orçamento: cai no painel como projeto novo (assets/js/orcamento.js) -->
+          <form class="quote-form" id="quoteForm" aria-labelledby="quoteTitle">
+            <h3 id="quoteTitle">Ou peça um orçamento</h3>
+            <label>Seu nome
+              <input type="text" name="nome" autocomplete="name" minlength="2" maxlength="80" required>
+            </label>
+            <label>WhatsApp ou e-mail
+              <input type="text" name="contato" maxlength="120" required>
+            </label>
+            <label class="quote-wide">O que você precisa?
+              <textarea name="pedido" rows="4" minlength="5" maxlength="2000" required></textarea>
+            </label>
+            <!-- armadilha para robôs: pessoas não veem este campo -->
+            <input type="text" name="empresa" class="sr-only" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <button type="submit" class="btn btn-primary quote-wide">Pedir orçamento</button>
+            <p class="quote-status quote-wide" id="quoteStatus" role="status"></p>
+          </form>
+
           <!-- Grade de Informações e Links Minimalista -->
           <div class="contact-links-grid-v2">
             <a data-wa
@@ -532,6 +550,7 @@
   <script src="assets/js/supabase-config.js" defer></script>
   <script src="assets/js/content.js" defer></script>
   <script src="assets/js/script.js" defer></script>
+  <script src="assets/js/orcamento.js" defer></script>
   <script type="module" src="assets/js/orb.js"></script>
   <!-- Cloudflare Web Analytics: carregado por assets/js/content.js (não conta a prévia do painel) -->
 </body>
