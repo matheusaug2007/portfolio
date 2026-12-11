@@ -3035,3 +3035,119 @@ body:has(dialog[open]) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ---------- Conta ---------- */
+
+.conta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 36px;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.conta-eu {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding-top: 12px;
+  text-align: center;
+}
+
+.conta-eu h1 {
+  margin-top: 12px;
+  font-size: 26px;
+}
+
+.conta-eu p {
+  color: var(--suave);
+}
+
+.conta-foto {
+  position: relative;
+  display: grid;
+  place-content: center;
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  background: var(--elevado);
+  color: var(--suave);
+}
+
+.conta-foto img {
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.conta-foto-camera {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-content: center;
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--fundo);
+  border-radius: 50%;
+  background: var(--texto);
+  color: var(--fundo);
+}
+
+.conta-foto-acoes {
+  display: flex;
+  gap: 22px;
+  margin-top: 6px;
+}
+
+.conta-partes {
+  border-block: 1px solid var(--linha);
+}
+
+.conta-partes > * + * {
+  border-top: 1px solid var(--linha);
+}
+
+.conta-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 58px;
+  font-size: 16px;
+  font-weight: 550;
+  letter-spacing: normal;
+  text-align: left;
+}
+
+.conta-linha svg {
+  color: var(--suave);
+  transition: rotate 0.2s ease-out;
+}
+
+.conta-linha[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+
+.conta-miolo {
+  display: grid;
+  gap: 14px;
+  padding: 4px 2px 22px;
+}
+
+.conta-campo {
+  display: grid;
+  gap: 6px;
+  color: var(--suave);
+  font-size: 13px;
+}
+
+.conta-campo .campo {
+  color: var(--texto);
+}
+
+.conta-fim {
+  display: grid;
+  gap: 10px;
+}
