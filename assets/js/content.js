@@ -2,9 +2,15 @@
 // Se der erro ou demorar, o HTML estático continua valendo (o site nunca quebra).
 // Tudo é inserido com textContent/atributos (nunca innerHTML), para evitar XSS.
 (function () {
-  // Cloudflare Web Analytics. Fica aqui (e não no HTML) para não contar visitas quando o site
-  // está dentro do iframe de prévia do painel /admin.
+  // Cloudflare e Umami (contagem de visitas). Ficam aqui, e não no HTML, para não contar
+  // quando o site está dentro da moldura de prévia do painel.
   if (window.parent === window) {
+    const umami = document.createElement('script');
+    umami.defer = true;
+    umami.src = 'https://cloud.umami.is/script.js';
+    umami.setAttribute('data-website-id', 'c42e7a1d-dd2d-402f-b242-e48a7255a04f');
+    document.head.appendChild(umami);
+
     const beacon = document.createElement('script');
     beacon.type = 'module';
     beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js';
@@ -261,6 +267,10 @@
     }
 
     // WhatsApp (número e mensagem)
+    // O botão flutuante tem uma mensagem própria
+    if (typeof c.whatsapp_float_message === 'string') {
+      document.querySelectorAll('.whatsapp-float').forEach((a) => (a.dataset.waMsg = c.whatsapp_float_message));
+    }
     const num = (c.whatsapp_number || '').replace(/\D/g, '');
     if (num) {
       document.querySelectorAll('a[data-wa]').forEach((a) => {
@@ -369,6 +379,9 @@
       hero_phrases: '#home',
       marquee_items: '.marquee',
       terminal_skills: '#terminalSkills',
+      whatsapp_float_message: '.whatsapp-float',
+      about_more: '#aboutMore',
+      nav_home: '#header',
       about_less: '#aboutMore',
       about_photo_url: '#photoReveal',
       whatsapp_number: '#contact',

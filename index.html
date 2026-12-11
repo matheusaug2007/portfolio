@@ -112,8 +112,7 @@
        defer nos dois: executam na ordem, após o parse, sem bloquear a pintura. -->
   <script src="assets/js/sentry.js" defer></script>
   <script src="https://js.sentry-cdn.com/5e2a5845bce4380eb0045273fb2ee73e.min.js" crossorigin="anonymous" defer></script>
-  <!-- Umami (analytics de visitas) -->
-  <script defer src="https://cloud.umami.is/script.js" data-website-id="c42e7a1d-dd2d-402f-b242-e48a7255a04f"></script>
+  <!-- Umami e Cloudflare (visitas): carregados por assets/js/content.js, para não contar a prévia do painel -->
 </head>
 
 <body>
@@ -185,7 +184,7 @@
     <section class="hero" id="home">
       <div class="hero-inner">
         <div class="hero-stage" id="heroStage">
-          <p class="hero-greet">Olá, eu sou o</p>
+          <p class="hero-greet" data-content="hero_greet">Olá, eu sou o</p>
           <h1 class="hero-name" aria-label="Matheus Augusto">
             <span class="hn-line" aria-hidden="true"><span class="hn-word"><span class="hn-ch">M</span><span class="hn-ch">A</span><span class="hn-ch">T</span><span class="hn-ch">H</span><span class="hn-ch">E</span><span class="hn-ch">U</span><span class="hn-ch">S</span></span> <span class="hn-word"><span class="hn-ch">A</span><span class="hn-ch">U</span><span class="hn-ch">G</span><span class="hn-ch">U</span><span class="hn-ch">S</span><span class="hn-ch">T</span><span class="hn-ch">O</span></span></span>
           </h1>
@@ -205,9 +204,9 @@
     <!-- ─── ABERTURA: ponte entre o nome e o Sobre. A gota pousa no ponto final. ─── -->
     <section class="intro" id="intro">
       <h2 class="intro-text">
-        <span class="il"><span>E eu vim</span></span>
-        <span class="il"><span>te mostrar</span></span>
-        <span class="il"><span>um pouco de mim<i class="orb-anchor" id="orbAnchor" aria-hidden="true"></i></span></span>
+        <span class="il"><span data-content="intro_line1">E eu vim</span></span>
+        <span class="il"><span data-content="intro_line2">te mostrar</span></span>
+        <span class="il"><span><span data-content="intro_line3">um pouco de mim</span><i class="orb-anchor" id="orbAnchor" aria-hidden="true"></i></span></span>
       </h2>
     </section>
 
