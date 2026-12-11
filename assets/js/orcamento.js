@@ -69,6 +69,7 @@
         form.reset();
         show('Pedido enviado! Respondo em breve.', true);
         if (window.umami) window.umami.track('pedido de orcamento');
+        if (window.registrarVisita) window.registrarVisita('orcamento');
       } else {
         const error = await response.json().catch(() => ({}));
         show(ERRORS[error.message] || FAILED, error.message === 'pedido_repetido');

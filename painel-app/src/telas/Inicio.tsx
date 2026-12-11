@@ -1,6 +1,7 @@
 import { motion } from 'motion/react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
+import { ChamadaVisitas } from '../componentes/ChamadaVisitas'
 import { LinhaAgenda } from '../componentes/LinhaAgenda'
 import { Numero } from '../componentes/Numero'
 import { Sites } from '../componentes/Sites'
@@ -50,6 +51,8 @@ export function Inicio() {
           </strong>
         </Link>
       </div>
+
+      <ChamadaVisitas />
 
       <Sites />
 

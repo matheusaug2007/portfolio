@@ -25,6 +25,7 @@ import { Projetos } from './telas/Projetos'
 import { TelaSecoes } from './telas/Secoes'
 import { TelaTecnologias } from './telas/Tecnologias'
 import { TelaTextos } from './telas/Textos'
+import { Visitas } from './telas/Visitas'
 
 /** Confere o login. Sem sessão nada é montado nem buscado: só a tela de entrada. */
 function Raiz() {
@@ -70,6 +71,7 @@ const roteador = createHashRouter([
           { path: 'portfolio/tecnologias', element: <TelaTecnologias /> },
           { path: 'portfolio/secoes', element: <TelaSecoes /> },
           { path: 'portfolio/:id', element: <ProjetoPortfolio /> },
+          { path: 'visitas', element: <Visitas /> },
           { path: 'conta', element: <Conta /> },
           { path: 'novo', element: <FormularioProjeto key="novo" /> },
           { path: 'projeto/:id', element: <Projeto /> },
