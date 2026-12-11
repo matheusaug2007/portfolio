@@ -3,6 +3,7 @@ import { DragDropProvider } from '@dnd-kit/react'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { AbasPortfolio } from '../componentes/AbasPortfolio'
 import { CartaoPortfolio } from '../componentes/CartaoPortfolio'
 import { Marca } from '../componentes/Marca'
 import { SENSORES_ALCA } from '../lib/arraste'
@@ -20,6 +21,7 @@ export function TelaPortfolio() {
           <Plus size={18} /> Novo
         </Link>
       </header>
+      <AbasPortfolio />
 
       {!carregado ? (
         falhou ? (
