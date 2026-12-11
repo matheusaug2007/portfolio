@@ -349,6 +349,49 @@ h2 {
   background: var(--cor);
 }
 
+/* ---------- Site no ar ---------- */
+
+.ok {
+  --cor: var(--ativo);
+}
+
+.atencao {
+  --cor: var(--pausado);
+}
+
+.erro {
+  --cor: var(--atraso);
+}
+
+.sem_dados {
+  --cor: var(--arquivado);
+}
+
+.selo-site {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  color: var(--suave);
+  font-size: 13px;
+}
+
+/* No cartão, a situação e o selo ficam juntos à direita. */
+.cartao-topo .situacao {
+  margin-left: auto;
+}
+
+.manutencao-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.manutencao-linha small {
+  color: var(--suave);
+}
+
 .situacao {
   display: inline-flex;
   align-items: center;
@@ -612,6 +655,284 @@ h2 {
   display: block;
   grid-column: 3 / -1;
   overflow-wrap: anywhere;
+}
+
+/* ---------- Sites ---------- */
+
+.agenda .bloco-topo h2 {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.sites-resumo {
+  margin: 12px 0;
+  color: var(--suave);
+}
+
+.sites-resumo strong {
+  color: var(--texto);
+  font-weight: 700;
+}
+
+.sites-painel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.sites-lista {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+/* Aqui não há a divisória das listas da agenda. */
+.sites .sites-lista li + li {
+  border-top: 0;
+}
+
+.site-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  text-align: left;
+}
+
+.site-item:hover {
+  background: var(--superficie);
+}
+
+.site-item[aria-pressed='true'] {
+  border-color: var(--linha-forte);
+  background: var(--elevado);
+}
+
+.site-nome {
+  margin-right: auto;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.site-valor {
+  flex: none;
+  color: var(--suave);
+  font-size: 13px;
+}
+
+/* Quando há problema, o texto também ganha a cor do estado. */
+.site-valor.atencao,
+.site-valor.erro {
+  color: var(--cor);
+  font-weight: 600;
+}
+
+.site-detalhe {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--linha);
+  border-radius: 20px;
+  background: var(--superficie);
+}
+
+/* No celular, o detalhe abre logo abaixo do nome. */
+.sites-lista .site-detalhe {
+  margin: 4px 0 8px;
+}
+
+/* O nome e o estado já estão na linha de cima. */
+.sites-lista .site-detalhe header {
+  display: none;
+}
+
+.site-detalhe header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.site-detalhe h3 {
+  min-width: 0;
+  font-size: 19px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.site-tempo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  color: var(--suave);
+}
+
+.site-tempo strong {
+  color: var(--texto);
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.site-tempo small {
+  font-size: 14px;
+}
+
+.site-sem-tempo {
+  color: var(--texto);
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 51px;
+}
+
+.site-detalhe .grafico-grande {
+  height: 150px;
+}
+
+.site-detalhe .grafico-vazio.grafico-grande {
+  height: 172px;
+}
+
+.site-detalhe footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--linha);
+  font-size: 13px;
+}
+
+.site-detalhe footer span {
+  margin-right: auto;
+  color: var(--suave);
+}
+
+.site-detalhe footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.site-detalhe footer a:hover {
+  text-decoration: underline;
+}
+
+@media (min-width: 900px) {
+  .sites-painel {
+    grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  }
+}
+
+.tempo-no-ar {
+  display: grid;
+  gap: 6px;
+}
+
+.tempo-no-ar p,
+.tempo-no-ar small {
+  color: var(--suave);
+}
+
+.tempo-no-ar strong {
+  color: var(--texto);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.tempo-no-ar small {
+  font-size: 12px;
+}
+
+.tempo-riscos {
+  display: flex;
+  gap: 2px;
+  height: 22px;
+}
+
+/* Com poucas conferências, cada risco não passa de uma largura de risco. */
+.tempo-riscos span {
+  flex: 1;
+  max-width: 12px;
+  border-radius: 3px;
+  background: var(--cor);
+}
+
+.linha-deploy {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.linha-deploy.sem_dados {
+  color: var(--suave);
+}
+
+.linha-deploy .ponto {
+  translate: 0 -1px;
+}
+
+.grafico-figura figcaption {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  color: var(--suave);
+  font-size: 12px;
+}
+
+.grafico {
+  height: 56px;
+}
+
+.grafico-grande {
+  height: 96px;
+}
+
+.grafico svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.grafico-cor {
+  stop-color: var(--cor);
+}
+
+.grafico-linha {
+  fill: none;
+  stroke: var(--cor);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Com o texto, ocupa a mesma altura do gráfico com legenda. */
+.grafico-vazio {
+  display: grid;
+  place-content: center;
+  height: 78px;
+  border: 1px dashed var(--linha);
+  border-radius: 12px;
+  color: var(--suave);
+  font-size: 13px;
+}
+
+.grafico-vazio.grafico-grande {
+  height: 118px;
 }
 
 /* ---------- Projetos ---------- */

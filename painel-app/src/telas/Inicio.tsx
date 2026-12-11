@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { LinhaAgenda } from '../componentes/LinhaAgenda'
 import { Numero } from '../componentes/Numero'
+import { Sites } from '../componentes/Sites'
 import { useDados } from '../dados/Dados'
 import { agrupar, montarAgenda, type Item } from '../lib/agenda'
 import { moeda, quando, urgencia } from '../lib/formatos'
@@ -49,6 +50,8 @@ export function Inicio() {
           </strong>
         </Link>
       </div>
+
+      <Sites />
 
       {!destaque && <p className="vazio-linha">Nada pendente</p>}
 

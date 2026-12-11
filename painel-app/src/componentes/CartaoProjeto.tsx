@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { NOME_STATUS, NOME_TIPO, type Trabalho } from '../dados/tipos'
 import { dataCurta, moeda, urgencia } from '../lib/formatos'
 import { Icone } from './Icone'
+import { SeloSite } from './Manutencao'
 
 interface Props {
   trabalho: Trabalho
@@ -47,6 +48,7 @@ export function CartaoProjeto({ trabalho, aReceber, indice, coluna, animar }: Pr
             {NOME_STATUS[trabalho.status]}
           </span>
         )}
+        <SeloSite trabalho={trabalho} />
       </div>
 
       {!coluna && <h2>{trabalho.nome}</h2>}

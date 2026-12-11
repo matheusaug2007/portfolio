@@ -4,7 +4,7 @@ import { useAvisar } from '../componentes/Avisos'
 import { Espera } from '../componentes/Espera'
 import { hoje, novoId } from '../lib/formatos'
 import { supabase } from '../lib/supabase'
-import type { Cliente, Cobranca, Conversa, Status, Trabalho } from './tipos'
+import type { Cliente, Cobranca, Conversa, HistoricoVerificacao, Status, Trabalho, Verificacao } from './tipos'
 
 export type NovoTrabalho = Omit<Trabalho, 'id' | 'posicao' | 'atualizado_em'>
 
@@ -21,6 +21,7 @@ const COLUNAS = [
   'proximo_passo',
   'prazo',
   'observacoes',
+  'monitorar',
 ] as const
 
 const soColunas = (dados: Partial<NovoTrabalho>) =>
@@ -31,6 +32,9 @@ interface Base {
   trabalhos: Trabalho[]
   conversas: Conversa[]
   cobrancas: Cobranca[]
+  verificacoes: Verificacao[]
+  /** Conferências de site dos últimos 7 dias, da mais antiga para a mais nova. */
+  historico: HistoricoVerificacao[]
 }
 
 interface Dados extends Base {
@@ -43,22 +47,52 @@ interface Dados extends Base {
   criarConversa: (dados: Omit<Conversa, 'id'>) => void
   criarCobranca: (dados: Omit<Cobranca, 'id' | 'pago_em'>) => void
   alternarPagamento: (id: string) => void
+  /** Manda o Supabase conferir os sites agora e busca o resultado. */
+  conferirAgora: () => Promise<boolean>
+}
+
+// O histórico só alimenta os gráficos: se falhar (ou a tabela ainda não existir), o painel abre sem ele.
+async function carregarHistorico(): Promise<HistoricoVerificacao[]> {
+  const desde = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+  const linhas: HistoricoVerificacao[] = []
+  // A API entrega no máximo 1000 linhas por vez, e uma semana pode ter mais que isso.
+  for (let de = 0; de < 10_000; de += 1000) {
+    const { data, error } = await supabase
+      .from('historico_verificacoes')
+      .select('trabalho_id, tipo, estado, valor, detalhe, verificado_em')
+      .eq('tipo', 'site')
+      .gte('verificado_em', desde)
+      // Do mais novo para o mais velho: se bater no teto, sobram os recentes.
+      .order('verificado_em', { ascending: false })
+      .range(de, de + 999)
+    if (error) {
+      console.warn(error)
+      return []
+    }
+    linhas.push(...(data as HistoricoVerificacao[]))
+    if (data.length < 1000) break
+  }
+  return linhas.reverse()
 }
 
 async function carregar(): Promise<Base> {
-  const [clientes, trabalhos, conversas, cobrancas] = await Promise.all([
+  const [clientes, trabalhos, conversas, cobrancas, verificacoes, historico] = await Promise.all([
     supabase.from('clientes').select('*').order('nome'),
     supabase.from('trabalhos').select('*').order('posicao').order('atualizado_em', { ascending: false }),
     supabase.from('conversas').select('*').order('data', { ascending: false }),
     supabase.from('cobrancas').select('*'),
+    supabase.from('verificacoes').select('*'),
+    carregarHistorico(),
   ])
-  const erro = clientes.error ?? trabalhos.error ?? conversas.error ?? cobrancas.error
+  const erro = clientes.error ?? trabalhos.error ?? conversas.error ?? cobrancas.error ?? verificacoes.error
   if (erro) throw erro
   return {
     clientes: clientes.data as Cliente[],
     trabalhos: trabalhos.data as Trabalho[],
     conversas: conversas.data as Conversa[],
     cobrancas: cobrancas.data as Cobranca[],
+    verificacoes: verificacoes.data as Verificacao[],
+    historico,
   }
 }
 
@@ -72,7 +106,7 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
   const [base, setBase] = useState<Base | null>(null)
   const [falhou, setFalhou] = useState(false)
   // Cópia sempre atual: o "Desfazer" é chamado depois que a tela já mudou.
-  const atual = useRef<Base>({ clientes: [], trabalhos: [], conversas: [], cobrancas: [] })
+  const atual = useRef<Base>({ clientes: [], trabalhos: [], conversas: [], cobrancas: [], verificacoes: [], historico: [] })
   const fila = useRef(Promise.resolve())
   const pendentes = useRef(0)
   const gravacoes = useRef(0)
@@ -193,6 +227,17 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
         const pago_em = cobranca.pago_em ? null : hoje()
         mudar({ cobrancas: trocar(atual.current.cobrancas, id, { pago_em }) })
         gravar(() => supabase.from('cobrancas').update({ pago_em }).eq('id', id))
+      },
+      async conferirAgora() {
+        // Espera o que ainda está sendo salvo, como um "monitorar" recém-ligado.
+        await fila.current
+        const { error } = await supabase.functions.invoke('conferir-sites')
+        if (error) {
+          console.error(error)
+          return false
+        }
+        await recarregar()
+        return true
       },
     }
     return acoes

@@ -8,6 +8,7 @@ import { Copiar } from '../componentes/Copiar'
 import { Escolhas } from '../componentes/Escolhas'
 import { Expansivel } from '../componentes/Expansivel'
 import { Icone } from '../componentes/Icone'
+import { Manutencao } from '../componentes/Manutencao'
 import { ATALHOS_PRAZO, SeletorData } from '../componentes/SeletorData'
 import { useDados } from '../dados/Dados'
 import { NOME_STATUS, NOME_TIPO, STATUS, type Trabalho } from '../dados/tipos'
@@ -133,6 +134,8 @@ function Detalhes({ trabalho }: { trabalho: Trabalho }) {
               )}
             </div>
           </section>
+
+          <Manutencao trabalho={trabalho} />
 
           {cliente && (
             <section className="bloco">

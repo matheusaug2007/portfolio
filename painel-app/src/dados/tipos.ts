@@ -55,6 +55,7 @@ export interface Trabalho {
   /** Ordem dos cartões. */
   posicao: number
   atualizado_em: string
+  monitorar: boolean
 }
 
 export interface Conversa {
@@ -72,4 +73,23 @@ export interface Cobranca {
   valor: number
   vencimento: string | null
   pago_em: string | null
+}
+
+export interface Verificacao {
+  id: string
+  trabalho_id: string
+  tipo: 'site' | 'deploy' | 'erros' | 'visitas'
+  estado: 'ok' | 'atencao' | 'erro' | 'sem_dados'
+  detalhe: string
+  verificado_em: string
+}
+
+export interface HistoricoVerificacao {
+  trabalho_id: string
+  tipo: Verificacao['tipo']
+  estado: Verificacao['estado']
+  /** No tipo site, o tempo de resposta em ms. */
+  valor: number | null
+  detalhe: string
+  verificado_em: string
 }
