@@ -3486,3 +3486,138 @@ body:has(dialog[open]) {
   flex: none;
   color: var(--suave);
 }
+
+/* ---------- Nota do Google ---------- */
+
+.nota-google {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--linha);
+}
+
+.nota-google header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.nota-google h4 {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.nota-google header button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--suave);
+  font-size: 13px;
+}
+
+.nota-google header button:hover:not(:disabled) {
+  color: var(--texto);
+}
+
+.nota-google header button:disabled {
+  opacity: 0.75;
+}
+
+.girando {
+  animation: girar 1s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.nota-google ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.nota-google ul li {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.nota-google li.boa {
+  color: var(--ativo);
+}
+
+.nota-google li.media {
+  color: var(--pausado);
+}
+
+.nota-google li.ruim {
+  color: var(--atraso);
+}
+
+.nota-anel {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+}
+
+.nota-anel strong {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--superficie);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.nota-nome {
+  color: var(--texto);
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+
+.nota-google ul small {
+  margin-top: -4px;
+  color: var(--suave);
+  font-size: 11px;
+}
+
+.nota-google details {
+  font-size: 13px;
+}
+
+.nota-google summary {
+  cursor: pointer;
+  color: var(--suave);
+}
+
+.nota-google ol {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding-left: 18px;
+  list-style: decimal;
+}
+
+.nota-quando,
+.nota-vazia {
+  color: var(--suave);
+  font-size: 12.5px;
+}
+
+.nota-erro {
+  color: var(--atraso);
+  font-size: 13px;
+}

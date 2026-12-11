@@ -8,6 +8,7 @@ import { lerResposta, segundos, velocidade } from '../lib/formatos'
 import { entrada } from '../lib/movimento'
 import { GraficoResposta } from './Grafico'
 import { BotaoConferir, horaDaConferencia, LinhaDeploy, ROTULO, TempoNoAr } from './Manutencao'
+import { NotaGoogle } from './NotaGoogle'
 
 // O que está pior aparece primeiro.
 const GRAVIDADE: Record<Verificacao['estado'], number> = { erro: 0, atencao: 1, sem_dados: 2, ok: 3 }
@@ -125,6 +126,7 @@ function Detalhe({ trabalho, estado, site, deploy, frase, ms }: Site) {
       <GraficoResposta trabalhoId={trabalho.id} estado={estado} grande />
       <TempoNoAr trabalhoId={trabalho.id} />
       {deploy && <LinhaDeploy deploy={deploy} />}
+      {link && <NotaGoogle key={trabalho.id} trabalhoId={trabalho.id} />}
       <footer>
         {site && (
           <span>
