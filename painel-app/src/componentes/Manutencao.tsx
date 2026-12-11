@@ -5,6 +5,7 @@ import type { Trabalho, Verificacao } from '../dados/tipos'
 import { lerResposta } from '../lib/formatos'
 import { useAvisar } from './Avisos'
 import { GraficoResposta } from './Grafico'
+import { NotaGoogle } from './NotaGoogle'
 
 export const ROTULO: Record<string, string> = {
   ok: 'No ar',
@@ -139,6 +140,7 @@ export function Manutencao({ trabalho }: { trabalho: Trabalho }) {
           <GraficoResposta trabalhoId={trabalho.id} estado={site.estado} grande />
         </>
       )}
+      {trabalho.link_site.trim() && <NotaGoogle key={trabalho.id} trabalhoId={trabalho.id} />}
     </section>
   )
 }

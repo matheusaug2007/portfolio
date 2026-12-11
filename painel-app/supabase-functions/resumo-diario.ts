@@ -1,5 +1,6 @@
 // Função do Supabase (Edge Function) que manda o resumo do dia por e-mail: um recado
-// curto, o que precisa ser resolvido, o que vem nos próximos dias e como estão os sites.
+// curto, o que precisa ser resolvido, o que vem nos próximos dias, quem visitou o site
+// ontem e como estão os sites.
 // Segue o desenho do e-mail de pedido de orçamento (função "avisar-orcamento").
 // Publicar como função "resumo-diario" no projeto Supabase "portfolio".
 //
@@ -34,6 +35,8 @@ interface Resumo {
   recado: string
   pendencias: Pendencia[]
   proximos: { quando: string; texto: string }[]
+  /** Quem passou pelo portfólio ontem. null quando não deu para ler. */
+  visitas: { titulo: string; detalhe: string } | null
   sites: { nome: string; noAr: boolean }[]
   /** Botão verde para responder o orçamento mais antigo, quando a pessoa deixou telefone. */
   whatsapp: { nome: string; endereco: string } | null
@@ -74,6 +77,48 @@ function linkWhatsApp(contato: string, nome: string): string | null {
   const numero = digitos.length <= 11 ? `55${digitos}` : digitos
   const ola = `Olá, ${nome.split(' ')[0]}! Recebi seu pedido de orçamento pelo site.`
   return `https://wa.me/${numero}?text=${encodeURIComponent(ola)}`
+}
+
+/** O que aconteceu no portfólio ontem, em uma ou duas frases. */
+async function visitasDeOntem(hoje: string): Promise<Resumo['visitas']> {
+  // O Brasil não tem mais horário de verão: o dia sempre começa às -03:00.
+  const fimDeOntem = new Date(`${hoje}T00:00:00-03:00`)
+  const { data, error } = await supabase
+    .from('visitas')
+    .select('visitante, acao, detalhe, origem')
+    .gte('quando', new Date(fimDeOntem.getTime() - 86_400_000).toISOString())
+    .lt('quando', fimDeOntem.toISOString())
+    .order('id')
+  // As visitas são um extra: se falhar, o resto do resumo ainda vai.
+  if (error) {
+    console.error(error.message)
+    return null
+  }
+
+  const pessoas = (filtro: (v: (typeof data)[number]) => boolean) => new Set(data.filter(filtro).map((v) => v.visitante)).size
+  const total = pessoas(() => true)
+  if (total === 0) return { titulo: 'Ninguém entrou ontem', detalhe: 'Que tal compartilhar o link hoje?' }
+
+  /** O valor que aparece para mais gente. */
+  const campeao = (valores: string[]) =>
+    [...new Set(valores)].sort((a, b) => valores.filter((v) => v === b).length - valores.filter((v) => v === a).length)[0]
+
+  const frases: string[] = []
+  const origem = campeao(data.filter((v) => v.acao === 'entrou' && v.origem).map((v) => v.origem))
+  if (origem) {
+    const dali = pessoas((v) => v.acao === 'entrou' && v.origem === origem)
+    frases.push(dali === total ? `Vieram do ${origem}.` : `${dali} ${dali === 1 ? 'veio' : 'vieram'} do ${origem}.`)
+  }
+  const projeto = campeao(data.filter((v) => v.acao === 'projeto').map((v) => v.detalhe))
+  if (projeto) frases.push(`O projeto mais aberto foi ${projeto}.`)
+  const chamaram = pessoas((v) => ['whatsapp', 'orcamento', 'email'].includes(v.acao))
+  frases.push(
+    chamaram === 0
+      ? 'Ninguém chegou a chamar você.'
+      : chamaram === 1 ? '1 pessoa chamou você.' : `${chamaram} pessoas chamaram você.`,
+  )
+
+  return { titulo: total === 1 ? '1 pessoa entrou' : `${total} pessoas entraram`, detalhe: frases.join(' ') }
 }
 
 async function montarResumo(): Promise<Resumo> {
@@ -177,7 +222,7 @@ async function montarResumo(): Promise<Resumo> {
     ? { nome: pedido.nome.split(' ')[0], endereco: linkWhatsApp(pedido.contato, pedido.nome)! }
     : null
 
-  return { titulo, recado, pendencias, proximos, sites, whatsapp }
+  return { titulo, recado, pendencias, proximos, visitas: await visitasDeOntem(hoje), sites, whatsapp }
 }
 
 function assuntoDe(r: Resumo) {
@@ -212,6 +257,12 @@ function montarHtml(r: Resumo): string {
     )
     .join('')
 
+  const visitas = (v: NonNullable<Resumo['visitas']>) =>
+    `<a href="${PAINEL}#/visitas" style="display:block;text-decoration:none;background:#f6f6f6;border-radius:12px;padding:15px 18px">
+      <span style="${fonte};display:block;font-size:18px;line-height:1.35;font-weight:600;color:#111111;padding:0 0 2px">${escapar(v.titulo)}</span>
+      <span style="${fonte};display:block;font-size:14px;line-height:1.5;color:#6b6b6b;word-break:break-word">${escapar(v.detalhe)}</span>
+    </a>`
+
   const sites = r.sites
     .map(
       (s) =>
@@ -233,6 +284,7 @@ function montarHtml(r: Resumo): string {
   <tr><td style="${fonte};padding:26px 28px 0;font-size:17px;line-height:1.65;color:#222222">${escapar(r.recado)}</td></tr>
   ${r.pendencias.length ? secao('Para resolver', r.pendencias.map(pendencia).join('')) : ''}
   ${r.proximos.length ? secao('Próximos dias', `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${proximos}</table>`) : ''}
+  ${r.visitas ? secao('Seu portfólio ontem', visitas(r.visitas)) : ''}
   ${r.sites.length ? secao('Seus sites', sites) : ''}
   <tr><td style="padding:28px 28px 18px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
@@ -255,6 +307,7 @@ function montarTexto(r: Resumo): string {
     r.recado,
     ...lista('Para resolver', r.pendencias.map((p) => `${p.tipo}: ${p.titulo} (${p.detalhe})`)),
     ...lista('Próximos dias', r.proximos.map((p) => `${p.quando}: ${p.texto}`)),
+    ...lista('Seu portfólio ontem', r.visitas ? [`${r.visitas.titulo}. ${r.visitas.detalhe}`] : []),
     ...lista('Seus sites', r.sites.map((s) => `${s.nome}: ${s.noAr ? 'no ar' : 'fora do ar'}`)),
     `Abrir o painel: ${PAINEL}`,
   ].join('\n\n')
