@@ -6,7 +6,12 @@
       "permanent": true
     },
     {
-      "source": "/admin/:resto*",
+      "source": "/admin",
+      "destination": "/painel/",
+      "permanent": false
+    },
+    {
+      "source": "/admin/(.*)",
       "destination": "/painel/",
       "permanent": false
     }
