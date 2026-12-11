@@ -12,7 +12,7 @@
 - Funcionalidade nova, módulo novo ou edição maior: crie uma branch antes de começar, a partir da `main` atualizada.
 - Mudança pequena (um botão, um texto, um ajuste) vai direto na `main`. Na dúvida, pergunte.
 - Nomes no padrão que o repositório já usa: `feat/...` (coisa nova), `fix/...` (correção), `perf/...` (desempenho). Ex.: `feat/status-de-deploy`.
-- O Claude pode criar a branch no computador (`git switch -c`). Commit, push, PR e merge continuam sendo só do Matheus.
+- O Claude pode criar a branch no computador (`git switch -c`), fazer os commits, o push e abrir o PR. Só o merge é do Matheus.
 - Uma branch do painel por vez: a pasta compilada `painel/` dá conflito se duas branches a gerarem.
 
 ## Nomes no banco de dados

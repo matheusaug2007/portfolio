@@ -9,6 +9,26 @@ export function formatarTelefone(guardado: string) {
   return guardado
 }
 
+/** Máscara de quem está digitando: "(44) 99907-1031". Não passa do DDD mais 9 números. */
+export function mascararTelefone(texto: string) {
+  let digitos = soDigitos(texto)
+  // Número colado com o 55 do Brasil na frente.
+  if (digitos.length >= 12 && digitos.startsWith('55')) digitos = digitos.slice(2)
+  digitos = digitos.slice(0, 11)
+  if (digitos.length <= 2) return digitos && `(${digitos}`
+  const ddd = `(${digitos.slice(0, 2)}) `
+  if (digitos.length <= 6) return ddd + digitos.slice(2)
+  const corte = digitos.length === 11 ? 7 : 6
+  return `${ddd}${digitos.slice(2, corte)}-${digitos.slice(corte)}`
+}
+
+/** Para o campo que aceita telefone ou e-mail: só aplica a máscara enquanto parece telefone. */
+export function mascararContato(texto: string) {
+  if (/^[\d()+\s-]*$/.test(texto)) return mascararTelefone(texto)
+  // Virou e-mail depois de começar com números: tira a máscara que já tinha entrado.
+  return texto.replace(/^\((\d{0,2})\)? ?(\d*)-?(\d*)/, '$1$2$3')
+}
+
 /** Devolve o número como o site usa (55 + DDD + número), ou null se for inválido. */
 export function lerTelefone(texto: string) {
   const digitos = soDigitos(texto)
