@@ -1,22 +1,39 @@
-import { CalendarDays, Globe, House, Layers, Plus } from 'lucide-react'
+import { CalendarDays, Globe, House, Inbox, Layers, PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { useDados } from '../dados/Dados'
 import { MOLA_ABA } from '../lib/movimento'
 import { enderecoDaFoto, usePerfil } from '../perfil/Perfil'
 import { Marca } from './Marca'
 
 const INICIO = { para: '/', nome: 'Início', Icone: House }
 const PROJETOS = { para: '/projetos', nome: 'Projetos', Icone: Layers }
+const ORCAMENTOS = { para: '/orcamentos', nome: 'Orçamentos', Icone: Inbox }
 const CALENDARIO = { para: '/calendario', nome: 'Calendário', Icone: CalendarDays }
 // No celular a barra de baixo já está cheia: o portfólio abre pela Conta.
 const PORTFOLIO = { para: '/portfolio', nome: 'Portfólio', Icone: Globe }
+
+// O aparelho lembra se o menu ficou recolhido.
+const CHAVE_MENU = 'painel-menu-recolhido'
 
 export function Casca({ sair }: { sair: () => void }) {
   const { pathname } = useLocation()
   // No portfólio, só o editor de projeto é formulário: as abas mantêm a barra de baixo.
   const editorDoPortfolio = /^\/portfolio\/(?!textos$|tecnologias$|secoes$)/.test(pathname)
   const noFormulario = pathname === '/novo' || pathname.endsWith('/editar') || editorDoPortfolio
+
+  const [recolhido, setRecolhido] = useState(() => localStorage.getItem(CHAVE_MENU) === 'sim')
+  function alternarMenu() {
+    localStorage.setItem(CHAVE_MENU, recolhido ? 'nao' : 'sim')
+    setRecolhido(!recolhido)
+  }
+
+  const { pedidos } = useDados()
+  const novos = pedidos.filter((p) => p.situacao === 'novo').length
+  // Bolinha com a quantidade de orçamentos ainda não vistos.
+  const aviso = (para: string) =>
+    para === ORCAMENTOS.para && novos > 0 && <span className="aviso-novos" aria-label={`${novos} novos`}>{novos}</span>
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -26,11 +43,12 @@ export function Casca({ sair }: { sair: () => void }) {
   const indicador = (nome: string) => <motion.span layoutId={nome} className={nome} transition={MOLA_ABA} />
 
   const naLateral = ({ para, nome, Icone }: typeof INICIO) => (
-    <NavLink key={para} to={para} end={para === '/'}>
+    <NavLink key={para} to={para} end={para === '/'} title={recolhido ? nome : undefined}>
       {({ isActive }) => (
         <>
           {isActive && indicador('lateral-ativo')}
-          <Icone size={18} /> {nome}
+          <Icone size={18} /> <span className="lateral-texto">{nome}</span>
+          {aviso(para)}
         </>
       )}
     </NavLink>
@@ -43,6 +61,7 @@ export function Casca({ sair }: { sair: () => void }) {
           {isActive && indicador('barra-ativo')}
           <Icone size={22} />
           {nome}
+          {aviso(para)}
         </>
       )}
     </NavLink>
@@ -56,22 +75,34 @@ export function Casca({ sair }: { sair: () => void }) {
   )
 
   return (
-    <div className="casca">
+    <div className={recolhido ? 'casca casca-recolhida' : 'casca'}>
       {/* layoutRoot: a navegação fica parada enquanto a página rola. */}
       <motion.aside layoutRoot className="lateral">
-        <Link to="/" className="lateral-marca">
-          <Marca />
-          Painel
+        <div className="lateral-topo">
+          <Link to="/" className="lateral-marca">
+            <Marca />
+            <span className="lateral-texto">Painel</span>
+          </Link>
+          <button
+            type="button"
+            className="lateral-recolher"
+            aria-label={recolhido ? 'Abrir menu' : 'Recolher menu'}
+            title={recolhido ? 'Abrir menu' : 'Recolher menu'}
+            aria-expanded={!recolhido}
+            onClick={alternarMenu}
+          >
+            {recolhido ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          </button>
+        </div>
+        <nav aria-label="Principal">{[INICIO, PROJETOS, ORCAMENTOS, CALENDARIO, PORTFOLIO].map(naLateral)}</nav>
+        <Link to="/novo" className="botao" title={recolhido ? 'Novo projeto' : undefined}>
+          <Plus size={18} /> <span className="lateral-texto">Novo projeto</span>
         </Link>
-        <nav aria-label="Principal">{[INICIO, PROJETOS, CALENDARIO, PORTFOLIO].map(naLateral)}</nav>
-        <Link to="/novo" className="botao">
-          <Plus size={18} /> Novo projeto
-        </Link>
-        <NavLink to="/conta" className="lateral-conta">
+        <NavLink to="/conta" className="lateral-conta" title={recolhido ? 'Conta' : undefined}>
           {({ isActive }) => (
             <>
               {isActive && indicador('lateral-ativo')}
-              {foto} Conta
+              {foto} <span className="lateral-texto">Conta</span>
             </>
           )}
         </NavLink>
@@ -91,6 +122,7 @@ export function Casca({ sair }: { sair: () => void }) {
           <Link to="/novo" className="barra-novo" aria-label="Novo projeto">
             <Plus size={26} />
           </Link>
+          {naBarra(ORCAMENTOS)}
           {naBarra(CALENDARIO)}
           <NavLink to="/conta">
             {({ isActive }) => (

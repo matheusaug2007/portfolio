@@ -53,6 +53,9 @@ export function dataCurta(iso: string) {
   return `${diaEMes(iso)}${ano}`
 }
 
+/** O dia (no fuso do aparelho) de um horário completo, como o de um pedido do site. */
+export const diaDoPedido = (horario: string) => dataCurta(new Date(horario).toLocaleDateString('sv-SE'))
+
 export function quando(iso: string) {
   const dias = diasAte(iso)
   if (dias === 0) return 'hoje'
