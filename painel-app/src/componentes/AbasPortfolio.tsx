@@ -4,6 +4,7 @@ import { MOLA_ABA } from '../lib/movimento'
 
 const ABAS = [
   { para: '/portfolio', nome: 'Projetos' },
+  { para: '/portfolio/textos', nome: 'Textos' },
   { para: '/portfolio/tecnologias', nome: 'Tecnologias' },
   { para: '/portfolio/secoes', nome: 'Seções' },
 ]
