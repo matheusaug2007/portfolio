@@ -10,12 +10,15 @@ import { ProvedorDados } from './dados/Dados'
 import './estilos.css'
 import { sair, supabase } from './lib/supabase'
 import { ProvedorPerfil } from './perfil/Perfil'
+import { ProvedorPortfolio } from './portfolio/Portfolio'
 import { TelaCalendario } from './telas/Calendario'
 import { Conta } from './telas/Conta'
 import { Entrar } from './telas/Entrar'
 import { FormularioProjeto } from './telas/FormularioProjeto'
 import { Inicio } from './telas/Inicio'
+import { TelaPortfolio } from './telas/Portfolio'
 import { Projeto } from './telas/Projeto'
+import { ProjetoPortfolio } from './telas/ProjetoPortfolio'
 import { Projetos } from './telas/Projetos'
 
 /** Confere o login. Sem sessão nada é montado nem buscado: só a tela de entrada. */
@@ -35,7 +38,9 @@ function Raiz() {
     <ProvedorAvisos>
       <ProvedorDados key={sessao.user.id}>
         <ProvedorPerfil>
-          <Outlet />
+          <ProvedorPortfolio>
+            <Outlet />
+          </ProvedorPortfolio>
         </ProvedorPerfil>
       </ProvedorDados>
     </ProvedorAvisos>
@@ -53,6 +58,8 @@ const roteador = createHashRouter([
           { index: true, element: <Inicio /> },
           { path: 'projetos', element: <Projetos /> },
           { path: 'calendario', element: <TelaCalendario /> },
+          { path: 'portfolio', element: <TelaPortfolio /> },
+          { path: 'portfolio/:id', element: <ProjetoPortfolio /> },
           { path: 'conta', element: <Conta /> },
           { path: 'novo', element: <FormularioProjeto key="novo" /> },
           { path: 'projeto/:id', element: <Projeto /> },

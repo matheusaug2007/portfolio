@@ -1,5 +1,5 @@
-// Perfil e vitrine do site, lidos e gravados nas tabelas que o site já usa:
-// site_content (textos), skills (tecnologias) e projects (vitrine). Nada é renomeado.
+// Perfil do site, lido e gravado nas tabelas que o site já usa:
+// site_content (textos) e skills (tecnologias). Nada é renomeado. A vitrine fica em ../portfolio.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { trocarNome } from '../lib/contato'
 import { novoId } from '../lib/formatos'
@@ -26,14 +26,6 @@ export interface Perfil {
 export interface Tecnologia {
   id: string
   name: string
-  visible: boolean
-  position: number
-}
-
-export interface Vitrine {
-  id: string
-  title: string
-  url: string
   visible: boolean
   position: number
 }
@@ -66,7 +58,6 @@ interface Estado {
   perfil: Perfil
   linhas: Map<string, Linha>
   tecnologias: Tecnologia[]
-  vitrine: Vitrine[]
 }
 
 export interface PedidoDeSalvar {
@@ -81,7 +72,6 @@ interface Contexto {
   falhou: boolean
   perfil: Perfil | null
   tecnologias: Tecnologia[]
-  vitrine: Vitrine[]
   salvar: (pedido: PedidoDeSalvar) => Promise<{ trocouNome: boolean }>
   recarregar: () => Promise<void>
 }
@@ -92,19 +82,18 @@ export const enderecoDaFoto = (guardado: string) =>
 
 async function buscar(): Promise<Estado> {
   const chaves = [...Object.values(CAMPOS).map((c) => c.chave), ...TEXTOS_COM_NOME]
-  const [conteudo, tecnologias, vitrine] = await Promise.all([
+  const [conteudo, tecnologias] = await Promise.all([
     supabase.from('site_content').select('key,label,value,sort').in('key', chaves),
     supabase.from('skills').select('id,name,visible,position').order('position'),
-    supabase.from('projects').select('id,title,url,visible,position').order('position'),
   ])
-  const erro = conteudo.error ?? tecnologias.error ?? vitrine.error
+  const erro = conteudo.error ?? tecnologias.error
   if (erro) throw erro
 
   const linhas = new Map((conteudo.data as Linha[]).map((l) => [l.key, l]))
   const perfil = Object.fromEntries(
     (Object.keys(CAMPOS) as (keyof Perfil)[]).map((campo) => [campo, linhas.get(CAMPOS[campo].chave)?.value ?? '']),
   ) as unknown as Perfil
-  return { perfil, linhas, tecnologias: tecnologias.data as Tecnologia[], vitrine: vitrine.data as Vitrine[] }
+  return { perfil, linhas, tecnologias: tecnologias.data as Tecnologia[] }
 }
 
 const ValorContexto = createContext<Contexto | null>(null)
@@ -196,7 +185,6 @@ export function ProvedorPerfil({ children }: { children: ReactNode }) {
       falhou,
       perfil: estado?.perfil ?? null,
       tecnologias: estado?.tecnologias ?? [],
-      vitrine: estado?.vitrine ?? [],
       salvar,
       recarregar,
     }),

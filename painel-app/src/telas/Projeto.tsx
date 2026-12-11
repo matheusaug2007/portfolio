@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, ExternalLink, GitBranch, Mail, MessageCircle, Pencil } from 'lucide-react'
+import { ArrowLeft, Check, ExternalLink, GitBranch, Globe, Mail, MessageCircle, Pencil } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { useAvisar } from '../componentes/Avisos'
@@ -13,6 +13,7 @@ import { ATALHOS_PRAZO, SeletorData } from '../componentes/SeletorData'
 import { useDados } from '../dados/Dados'
 import { NOME_STATUS, NOME_TIPO, STATUS, type Trabalho } from '../dados/tipos'
 import { dataCurta, quando, urgencia } from '../lib/formatos'
+import { usePortfolio } from '../portfolio/Portfolio'
 import { enderecoDaLista } from '../lib/ultimaLista'
 
 export function Projeto() {
@@ -37,6 +38,12 @@ export function Projeto() {
 
 function Detalhes({ trabalho }: { trabalho: Trabalho }) {
   const { clientes, atualizarTrabalho } = useDados()
+  const { projetos: vitrine } = usePortfolio()
+  const semBarra = (endereco: string) => endereco.replace(/\/+$/, '').toLowerCase()
+  // Já está no portfólio quando algum projeto de lá aponta para o mesmo site.
+  const naVitrine = trabalho.link_site
+    ? vitrine.find((p) => semBarra(p.url) === semBarra(trabalho.link_site))
+    : undefined
   const avisar = useAvisar()
   const [mudandoPrazo, setMudandoPrazo] = useState(false)
   const cliente = clientes.find((c) => c.id === trabalho.cliente_id)
@@ -131,6 +138,19 @@ function Detalhes({ trabalho }: { trabalho: Trabalho }) {
               )}
               {!trabalho.link_site && !trabalho.link_repositorio && (
                 <Link to={`/projeto/${trabalho.id}/editar`}>Adicionar link</Link>
+              )}
+              {/* Só título e link vão para o portfólio: nada de cliente, valores ou observações. */}
+              {naVitrine ? (
+                <Link to={`/portfolio/${naVitrine.id}`}>
+                  <Globe size={18} /> No portfólio
+                </Link>
+              ) : (
+                <Link
+                  to="/portfolio/novo"
+                  state={{ titulo: trabalho.nome, link: /^https:\/\//i.test(trabalho.link_site) ? trabalho.link_site : '' }}
+                >
+                  <Globe size={18} /> Adicionar ao portfólio
+                </Link>
               )}
             </div>
           </section>

@@ -1,10 +1,11 @@
-import { ArrowUpRight, Briefcase, Camera, GitBranch, Globe, LoaderCircle, LogOut, Mail, MessageCircle, Plus, User, X } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Briefcase, Camera, GitBranch, Globe, LoaderCircle, LogOut, Mail, MessageCircle, Plus, User, X } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import { AvisoAoSair } from '../componentes/AvisoAoSair'
 import { useAvisar } from '../componentes/Avisos'
 import { BarraSalvar, type EstadoSalvar } from '../componentes/BarraSalvar'
+import { Campo } from '../componentes/Campo'
 import { Confirmar } from '../componentes/Confirmar'
 import { Copiar } from '../componentes/Copiar'
 import { Marca } from '../componentes/Marca'
@@ -14,7 +15,8 @@ import { emailValido, formatarTelefone, lerTelefone, linkHttpsValido } from '../
 import { moeda, novoId } from '../lib/formatos'
 import { comoEndereco, prepararImagem, tamanhoLegivel, type ImagemPronta } from '../lib/imagem'
 import { entrada } from '../lib/movimento'
-import { enderecoDaFoto, usePerfil, type Perfil, type Tecnologia, type Vitrine } from '../perfil/Perfil'
+import { enderecoDaFoto, usePerfil, type Perfil, type Tecnologia } from '../perfil/Perfil'
+import { usePortfolio } from '../portfolio/Portfolio'
 
 const SITE = 'https://www.matheuscode.dev.br/'
 const MAXIMO_TEXTO = 2000
@@ -61,7 +63,7 @@ function validar(perfil: Perfil): Partial<Record<keyof Perfil, string>> {
 }
 
 export function Conta() {
-  const { perfil, tecnologias, vitrine, falhou, recarregar } = usePerfil()
+  const { perfil, tecnologias, falhou, recarregar } = usePerfil()
 
   if (!perfil) {
     return falhou ? (
@@ -77,23 +79,12 @@ export function Conta() {
       </div>
     )
   }
-  return <Edicao perfil={perfil} tecnologias={tecnologias} vitrine={vitrine} />
+  return <Edicao perfil={perfil} tecnologias={tecnologias} />
 }
 
-function Campo({ erro, children }: { erro?: string; children: ReactNode }) {
-  return (
-    <div className="campo-bloco">
-      {children}
-      {erro && (
-        <p className="erro-campo" role="alert">
-          {erro}
-        </p>
-      )}
-    </div>
-  )
-}
-
-function Edicao({ perfil, tecnologias, vitrine }: { perfil: Perfil; tecnologias: Tecnologia[]; vitrine: Vitrine[] }) {
+function Edicao({ perfil, tecnologias }: { perfil: Perfil; tecnologias: Tecnologia[] }) {
+  const { projetos } = usePortfolio()
+  const noSite = projetos.filter((p) => p.visible).length
   const { sair } = useOutletContext<{ sair: () => void }>()
   const { trabalhos, clientes, cobrancas } = useDados()
   const { salvar } = usePerfil()
@@ -109,7 +100,11 @@ function Edicao({ perfil, tecnologias, vitrine }: { perfil: Perfil; tecnologias:
   const [confirmarSair, setConfirmarSair] = useState(false)
   const escolhaDeFoto = useRef<HTMLInputElement>(null)
 
-  const mudar = (campo: keyof Perfil, valor: string) => setTexto((atual) => ({ ...atual, [campo]: valor }))
+  const mudar = (campo: keyof Perfil, valor: string) => {
+    setTexto((atual) => ({ ...atual, [campo]: valor }))
+    // Mexeu no campo: o aviso de erro dele já não vale.
+    setErros((atuais) => (atuais[campo] ? { ...atuais, [campo]: undefined } : atuais))
+  }
 
   function recomecar() {
     setTexto(dePerfil(perfil))
@@ -428,22 +423,18 @@ function Edicao({ perfil, tecnologias, vitrine }: { perfil: Perfil; tecnologias:
             </form>
           </section>
 
-          {vitrine.some((p) => p.visible) && (
-            <section className="bloco">
-              <header className="bloco-topo">
-                <h2>No site</h2>
-              </header>
-              <div className="atalhos">
-                {vitrine
-                  .filter((p) => p.visible)
-                  .map(({ id, title, url }) => (
-                    <a key={id} href={url} target="_blank" rel="noreferrer">
-                      {title} <ArrowUpRight size={16} />
-                    </a>
-                  ))}
-              </div>
-            </section>
-          )}
+          <section className="bloco">
+            <header className="bloco-topo">
+              <h2>Portfólio</h2>
+            </header>
+            <div className="atalhos">
+              <Link to="/portfolio">
+                Gerenciar portfólio
+                {projetos.length > 0 && <b className="contagem">{noSite} no site</b>}
+                <ArrowRight size={16} />
+              </Link>
+            </div>
+          </section>
 
           <button
             type="button"

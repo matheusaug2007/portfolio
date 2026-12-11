@@ -1793,6 +1793,285 @@ body:has(dialog[open]) {
   background: var(--elevado);
 }
 
+.botao-pequeno {
+  min-height: 42px;
+  padding: 0 16px;
+}
+
+.contagem {
+  color: var(--suave);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ---------- Portfólio ---------- */
+
+.vitrine-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 12px;
+}
+
+.vitrine-cartao {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--linha);
+  border-radius: 20px;
+  background: var(--superficie);
+}
+
+.vitrine-cartao:hover {
+  border-color: var(--linha-forte);
+}
+
+.vitrine-cartao[data-dnd-dragging] {
+  border-color: var(--suave);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.85);
+}
+
+.vitrine-capa {
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: var(--elevado);
+}
+
+.vitrine-capa img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-user-drag: none;
+}
+
+.vitrine-sem-imagem {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  color: var(--suave);
+}
+
+/* Projeto oculto: tudo mais apagado, menos o interruptor. */
+.vitrine-cartao.oculto .vitrine-capa,
+.vitrine-cartao.oculto .vitrine-titulo,
+.vitrine-cartao.oculto .vitrine-host {
+  opacity: 0.4;
+}
+
+.vitrine-alca {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: grid;
+  place-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: rgb(0 0 0 / 0.65);
+  backdrop-filter: blur(8px);
+  color: var(--texto);
+  cursor: grab;
+  /* O dedo na alça arrasta, não rola a página. */
+  touch-action: none;
+}
+
+.vitrine-alca:active {
+  cursor: grabbing;
+}
+
+.vitrine-corpo {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px 10px;
+}
+
+.vitrine-titulo h2 {
+  font-size: 18px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.vitrine-host {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--suave);
+  font-size: 13px;
+}
+
+.vitrine-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--linha);
+}
+
+.vitrine-rodape .redondo {
+  width: 38px;
+  height: 38px;
+}
+
+.interruptor {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  color: var(--suave);
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.interruptor[data-ligado='true'] {
+  color: var(--texto);
+}
+
+.interruptor-trilho {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: none;
+  width: 46px;
+  height: 28px;
+  padding: 3px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 999px;
+  background: var(--elevado);
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+.interruptor[data-ligado='true'] .interruptor-trilho {
+  justify-content: flex-end;
+  border-color: var(--texto);
+  background: var(--texto);
+}
+
+.interruptor-bola {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--suave);
+}
+
+.interruptor[data-ligado='true'] .interruptor-bola {
+  background: var(--fundo);
+}
+
+.contador {
+  display: block;
+  margin-top: 6px;
+  color: var(--suave);
+  font-size: 12px;
+  text-align: right;
+}
+
+.imagem-area {
+  position: relative;
+  display: grid;
+  place-content: center;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1.5px dashed var(--linha-forte);
+  border-radius: 18px;
+  background: var(--superficie);
+  color: var(--suave);
+}
+
+.imagem-area img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.imagem-vazia {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-weight: 550;
+}
+
+.imagem-carregando {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  background: rgb(0 0 0 / 0.55);
+  color: var(--texto);
+}
+
+.imagem-acoes {
+  display: flex;
+  gap: 8px;
+}
+
+.vitrine-previa {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--linha);
+  border-radius: 20px;
+  background: var(--superficie);
+}
+
+.vitrine-previa.oculto {
+  opacity: 0.5;
+}
+
+.vitrine-previa-imagem {
+  display: grid;
+  place-content: center;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--elevado);
+  color: var(--suave);
+}
+
+.vitrine-previa-imagem img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vitrine-previa h3 {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.vitrine-previa p {
+  color: #c6c6c6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.vitrine-previa-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.botao-apagar {
+  border-color: color-mix(in srgb, var(--atraso) 45%, transparent);
+  color: var(--atraso);
+}
+
+/* Nas telas de formulário a barra de baixo some, então a de salvar desce. */
+.conteudo-formulario .barra-salvar {
+  inset: auto 0 0;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom));
+}
+
 .entrar-erro {
   color: var(--atraso);
   font-size: 14px;
@@ -2119,7 +2398,8 @@ body:has(dialog[open]) {
 }
 
 /* Entrada em sequência dos cartões. Em CSS, para não disputar a posição com o arraste. */
-.cartao.entrando {
+.cartao.entrando,
+.vitrine-cartao.entrando {
   animation: entrar-cartao 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
   animation-delay: calc(var(--ordem) * 30ms);
 }
@@ -2332,7 +2612,8 @@ body:has(dialog[open]) {
     }
   }
 
-  .barra-salvar {
+  .barra-salvar,
+  .conteudo-formulario .barra-salvar {
     inset: auto 0 0 232px;
     justify-content: flex-end;
     padding: 14px 44px;
