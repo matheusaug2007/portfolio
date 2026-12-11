@@ -108,7 +108,8 @@ h2 {
   inset: auto 0 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, auto);
+  justify-content: space-evenly;
   align-items: center;
   height: calc(var(--barra-altura) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
@@ -122,7 +123,7 @@ h2 {
   display: grid;
   justify-items: center;
   gap: 3px;
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--suave);
 }
 
@@ -149,6 +150,25 @@ h2 {
 
 .barra a.active .avatar {
   outline: 2px solid var(--texto);
+}
+
+.aviso-novos {
+  display: grid;
+  place-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--texto);
+  color: var(--fundo);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.barra .aviso-novos {
+  position: absolute;
+  top: -6px;
+  left: calc(50% + 5px);
 }
 
 .barra .barra-novo {
@@ -2435,7 +2455,76 @@ body:has(dialog[open]) {
 
   .casca {
     display: grid;
-    grid-template-columns: 232px minmax(0, 1fr);
+    --lateral: 232px;
+    grid-template-columns: var(--lateral) minmax(0, 1fr);
+  }
+
+  .casca-recolhida {
+    --lateral: 76px;
+  }
+
+  .lateral-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .lateral-recolher {
+    display: grid;
+    place-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    color: var(--suave);
+  }
+
+  .lateral-recolher:hover {
+    background: var(--elevado);
+    color: var(--texto);
+  }
+
+  .lateral nav .aviso-novos {
+    margin-left: auto;
+  }
+
+  /* Recolhido: só os ícones. O texto continua lá para leitores de tela. */
+  .casca-recolhida .lateral {
+    padding-inline: 14px;
+    align-items: stretch;
+  }
+
+  .casca-recolhida .lateral-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .casca-recolhida .lateral-topo {
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .casca-recolhida .lateral-marca {
+    padding: 0;
+  }
+
+  .casca-recolhida .lateral nav a,
+  .casca-recolhida .lateral-conta,
+  .casca-recolhida .lateral .botao {
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+  }
+
+  .casca-recolhida .lateral nav .aviso-novos {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    margin: 0;
   }
 
   .lateral {
@@ -2614,7 +2703,7 @@ body:has(dialog[open]) {
 
   .barra-salvar,
   .conteudo-formulario .barra-salvar {
-    inset: auto 0 0 232px;
+    inset: auto 0 0 var(--lateral);
     justify-content: flex-end;
     padding: 14px 44px;
   }
@@ -2887,5 +2976,62 @@ body:has(dialog[open]) {
     position: sticky;
     top: 20px;
     height: calc(100dvh - 110px);
+  }
+}
+
+/* ---------- Orçamentos ---------- */
+
+.pedidos li + li {
+  border-top: 1px solid var(--linha);
+}
+
+.pedidos a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 14px 0;
+}
+
+.pedidos strong {
+  overflow-wrap: anywhere;
+}
+
+.pedidos time {
+  color: var(--suave);
+  font-size: 13px;
+}
+
+.pedidos p {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  color: var(--suave);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pedidos-vazio {
+  margin-top: 16px;
+}
+
+.pedido {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  max-width: 640px;
+}
+
+.pedido .topo,
+.pedido .titulo-projeto {
+  margin-bottom: 0;
+}
+
+.pedido-mensagem {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 479px) {
+  .pedido .titulo-projeto .escolhas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

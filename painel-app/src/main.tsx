@@ -16,6 +16,8 @@ import { Conta } from './telas/Conta'
 import { Entrar } from './telas/Entrar'
 import { FormularioProjeto } from './telas/FormularioProjeto'
 import { Inicio } from './telas/Inicio'
+import { Orcamento } from './telas/Orcamento'
+import { Orcamentos } from './telas/Orcamentos'
 import { TelaPortfolio } from './telas/Portfolio'
 import { Projeto } from './telas/Projeto'
 import { ProjetoPortfolio } from './telas/ProjetoPortfolio'
@@ -61,6 +63,8 @@ const roteador = createHashRouter([
           { index: true, element: <Inicio /> },
           { path: 'projetos', element: <Projetos /> },
           { path: 'calendario', element: <TelaCalendario /> },
+          { path: 'orcamentos', element: <Orcamentos /> },
+          { path: 'orcamentos/:id', element: <Orcamento /> },
           { path: 'portfolio', element: <TelaPortfolio /> },
           { path: 'portfolio/textos', element: <TelaTextos /> },
           { path: 'portfolio/tecnologias', element: <TelaTecnologias /> },

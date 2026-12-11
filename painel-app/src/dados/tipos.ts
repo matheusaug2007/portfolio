@@ -93,3 +93,26 @@ export interface HistoricoVerificacao {
   detalhe: string
   verificado_em: string
 }
+
+export const SITUACOES = ['novo', 'conversando', 'fechado', 'descartado'] as const
+export type Situacao = (typeof SITUACOES)[number]
+
+export const NOME_SITUACAO: Record<Situacao, string> = {
+  novo: 'Novo',
+  conversando: 'Conversando',
+  fechado: 'Fechado',
+  descartado: 'Descartado',
+}
+
+/** Pedido de orçamento feito pelo site. Só vira projeto quando você mandar. */
+export interface Pedido {
+  id: string
+  nome: string
+  contato: string
+  mensagem: string
+  anotacoes: string
+  situacao: Situacao
+  /** O projeto criado a partir dele, se houver. */
+  trabalho_id: string | null
+  recebido_em: string
+}

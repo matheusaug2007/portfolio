@@ -4,7 +4,7 @@ import { useAvisar } from '../componentes/Avisos'
 import { Espera } from '../componentes/Espera'
 import { hoje, novoId } from '../lib/formatos'
 import { supabase } from '../lib/supabase'
-import type { Cliente, Cobranca, Conversa, HistoricoVerificacao, Status, Trabalho, Verificacao } from './tipos'
+import type { Cliente, Cobranca, Conversa, HistoricoVerificacao, Pedido, Status, Trabalho, Verificacao } from './tipos'
 
 export type NovoTrabalho = Omit<Trabalho, 'id' | 'posicao' | 'atualizado_em'>
 
@@ -33,6 +33,8 @@ interface Base {
   conversas: Conversa[]
   cobrancas: Cobranca[]
   verificacoes: Verificacao[]
+  /** Pedidos de orçamento, do mais novo para o mais antigo. */
+  pedidos: Pedido[]
   /** Conferências de site dos últimos 7 dias, da mais antiga para a mais nova. */
   historico: HistoricoVerificacao[]
 }
@@ -49,6 +51,10 @@ interface Dados extends Base {
   criarConversa: (dados: Omit<Conversa, 'id'>) => void
   criarCobranca: (dados: Omit<Cobranca, 'id' | 'pago_em'>) => void
   alternarPagamento: (id: string) => void
+  atualizarPedido: (id: string, mudancas: Partial<Pick<Pedido, 'situacao' | 'anotacoes' | 'trabalho_id'>>) => void
+  apagarPedido: (id: string) => void
+  /** Cria o cliente e o projeto a partir do pedido e devolve o código do projeto. */
+  virarProjeto: (id: string) => string | null
   /** Manda o Supabase conferir os sites agora e busca o resultado. */
   conferirAgora: () => Promise<boolean>
 }
@@ -77,14 +83,29 @@ async function carregarHistorico(): Promise<HistoricoVerificacao[]> {
   return linhas.reverse()
 }
 
+// Se falhar (ou o SQL ainda não tiver sido rodado), o resto do painel abre normalmente.
+async function carregarPedidos(): Promise<Pedido[]> {
+  const { data, error } = await supabase
+    .from('pedidos_orcamento')
+    .select('id, nome, contato, mensagem, anotacoes, situacao, trabalho_id, recebido_em')
+    .neq('nome', '')
+    .order('recebido_em', { ascending: false })
+  if (error) {
+    console.warn(error)
+    return []
+  }
+  return data as Pedido[]
+}
+
 async function carregar(): Promise<Base> {
-  const [clientes, trabalhos, conversas, cobrancas, verificacoes, historico] = await Promise.all([
+  const [clientes, trabalhos, conversas, cobrancas, verificacoes, historico, pedidos] = await Promise.all([
     supabase.from('clientes').select('*').order('nome'),
     supabase.from('trabalhos').select('*').order('posicao').order('atualizado_em', { ascending: false }),
     supabase.from('conversas').select('*').order('data', { ascending: false }),
     supabase.from('cobrancas').select('*'),
     supabase.from('verificacoes').select('*'),
     carregarHistorico(),
+    carregarPedidos(),
   ])
   const erro = clientes.error ?? trabalhos.error ?? conversas.error ?? cobrancas.error ?? verificacoes.error
   if (erro) throw erro
@@ -95,6 +116,7 @@ async function carregar(): Promise<Base> {
     cobrancas: cobrancas.data as Cobranca[],
     verificacoes: verificacoes.data as Verificacao[],
     historico,
+    pedidos,
   }
 }
 
@@ -108,7 +130,7 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
   const [base, setBase] = useState<Base | null>(null)
   const [falhou, setFalhou] = useState(false)
   // Cópia sempre atual: o "Desfazer" é chamado depois que a tela já mudou.
-  const atual = useRef<Base>({ clientes: [], trabalhos: [], conversas: [], cobrancas: [], verificacoes: [], historico: [] })
+  const atual = useRef<Base>({ clientes: [], trabalhos: [], conversas: [], cobrancas: [], verificacoes: [], historico: [], pedidos: [] })
   const fila = useRef(Promise.resolve())
   const pendentes = useRef(0)
   const gravacoes = useRef(0)
@@ -193,6 +215,8 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
           conversas: outros(atual.current.conversas),
           verificacoes: outros(atual.current.verificacoes),
           historico: outros(atual.current.historico),
+          // O pedido de orçamento continua guardado, só perde a ligação.
+          pedidos: atual.current.pedidos.map((p) => (p.trabalho_id === id ? { ...p, trabalho_id: null } : p)),
         })
         gravar(() => supabase.from('trabalhos').delete().eq('id', id))
       },
@@ -240,6 +264,42 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
         const pago_em = cobranca.pago_em ? null : hoje()
         mudar({ cobrancas: trocar(atual.current.cobrancas, id, { pago_em }) })
         gravar(() => supabase.from('cobrancas').update({ pago_em }).eq('id', id))
+      },
+      atualizarPedido(id, mudancas) {
+        mudar({ pedidos: trocar(atual.current.pedidos, id, mudancas) })
+        gravar(() => supabase.from('pedidos_orcamento').update(mudancas).eq('id', id))
+      },
+      apagarPedido(id) {
+        mudar({ pedidos: atual.current.pedidos.filter((p) => p.id !== id) })
+        gravar(() => supabase.from('pedidos_orcamento').delete().eq('id', id))
+      },
+      virarProjeto(id) {
+        const pedido = atual.current.pedidos.find((p) => p.id === id)
+        if (!pedido) return null
+        const cliente_id = acoes.criarCliente({ nome: pedido.nome, contato: pedido.contato, observacoes: '' })
+        const trabalho_id = acoes.criarTrabalho({
+          nome: pedido.nome,
+          icone: '',
+          tipos: ['cliente'],
+          status: 'ativo',
+          cliente_id,
+          link_site: '',
+          link_repositorio: '',
+          hospedagem: '',
+          proximo_passo: '',
+          prazo: null,
+          observacoes: pedido.anotacoes,
+          monitorar: false,
+        })
+        acoes.criarConversa({
+          cliente_id,
+          trabalho_id,
+          // O dia em que o pedido chegou, no fuso de quem está olhando.
+          data: new Date(pedido.recebido_em).toLocaleDateString('sv-SE'),
+          anotacao: `Pedido pelo site: ${pedido.mensagem}`,
+        })
+        acoes.atualizarPedido(id, { situacao: 'fechado', trabalho_id })
+        return trabalho_id
       },
       async conferirAgora() {
         // Espera o que ainda está sendo salvo, como um "monitorar" recém-ligado.
