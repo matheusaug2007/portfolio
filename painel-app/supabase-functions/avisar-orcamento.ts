@@ -132,40 +132,27 @@ Deno.serve(async (req) => {
     .update({ avisado_em: new Date().toISOString() })
     .eq('id', id)
     .is('avisado_em', null)
-    .select('trabalho_id, recebido_em')
+    .select('nome, contato, mensagem, recebido_em')
     .maybeSingle()
   if (error) {
     console.error(error.message)
     return resposta({ enviado: false }, 500)
   }
-  if (!pedido?.trabalho_id) return resposta({ enviado: false })
+  if (!pedido) return resposta({ enviado: false })
 
   const desmarcar = () => supabase.from('pedidos_orcamento').update({ avisado_em: null }).eq('id', id)
 
-  const { data: trabalho, error: erroTrabalho } = await supabase
-    .from('trabalhos')
-    .select('clientes(nome, contato), conversas(anotacao)')
-    .eq('id', pedido.trabalho_id)
-    .maybeSingle()
-  const cliente = trabalho?.clientes as unknown as { nome: string; contato: string } | null | undefined
-  if (erroTrabalho || !cliente) {
-    console.error(erroTrabalho?.message ?? 'pedido sem cliente')
-    await desmarcar()
-    return resposta({ enviado: false }, 500)
-  }
-
-  const anotacao: string = (trabalho!.conversas as { anotacao: string }[])[0]?.anotacao ?? ''
   const erroEmail = await mandarEmail({
-    nome: cliente.nome,
-    contato: cliente.contato,
-    mensagem: anotacao.replace(/^Pedido pelo site: /, ''),
+    nome: pedido.nome,
+    contato: pedido.contato,
+    mensagem: pedido.mensagem,
     // O servidor roda em UTC: sem o fuso, a hora sairia 3h adiantada.
     recebidoEm: new Date(pedido.recebido_em).toLocaleString('pt-BR', {
       timeZone: 'America/Sao_Paulo',
       dateStyle: 'long',
       timeStyle: 'short',
     }),
-    link: `${PAINEL}#/projeto/${pedido.trabalho_id}`,
+    link: `${PAINEL}#/orcamentos/${id}`,
   })
   if (erroEmail) {
     console.error(erroEmail)
