@@ -9,6 +9,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     emailLink.href = 'mailto:' + emailLink.dataset.u + '@' + emailLink.dataset.d;
   }
 
+  // E-mail do rodapé (com o endereço escrito no texto), montado do mesmo jeito
+  document.querySelectorAll('.footer-legal a[data-u]').forEach((a) => {
+    const email = a.dataset.u + '@' + a.dataset.d;
+    a.href = 'mailto:' + email;
+    a.textContent = email;
+  });
+
   // ══════════════════════════════════════════════════
   // 1. CURSOR PERSONALIZADO (Desktop)
   // ══════════════════════════════════════════════════
