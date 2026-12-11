@@ -1614,6 +1614,464 @@ body:has(dialog[open]) {
   font-size: 44px;
 }
 
+/* ---------- Edição (Conta) ---------- */
+
+.espera {
+  display: grid;
+  place-content: center;
+  min-height: 200px;
+}
+
+.girar {
+  animation: girar 0.8s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.campo-bloco {
+  flex: 1;
+  min-width: 0;
+}
+
+.erro-campo {
+  margin-top: 6px;
+  color: var(--atraso);
+  font-size: 13px;
+}
+
+.campo[aria-invalid='true'] {
+  border-color: var(--atraso);
+}
+
+.bloco .campo-bloco + .campo-bloco {
+  margin-top: 0;
+}
+
+.bloco > .campo-bloco {
+  flex: none;
+}
+
+.perfil-foto {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: var(--elevado);
+  color: var(--suave);
+}
+
+.perfil-foto img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.perfil-foto-camera {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-content: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--fundo);
+  border-radius: 50%;
+  background: var(--texto);
+  color: var(--fundo);
+}
+
+.perfil-campos {
+  flex: 1;
+}
+
+.perfil-campos .campo-nome {
+  min-height: 50px;
+  font-size: 20px;
+}
+
+.campo-linha .campo {
+  min-height: 46px;
+  padding: 10px 14px;
+}
+
+.contato > span.desligado {
+  flex: none;
+  overflow: visible;
+  opacity: 0.3;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 38px;
+  padding: 0 6px 0 14px;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  background: var(--elevado);
+}
+
+.chip button {
+  display: grid;
+  place-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--suave);
+}
+
+.chips-novo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.com-barra-salvar {
+  padding-bottom: 90px;
+}
+
+.barra-salvar {
+  position: fixed;
+  z-index: 15;
+  inset: auto 0 calc(var(--barra-altura) + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 18px;
+  background: rgb(0 0 0 / 0.92);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid var(--linha);
+}
+
+.botao-salvar {
+  position: relative;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.botao-salvar > span,
+.botao-salvar > svg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+.botao-salvar > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.botao-salvar:disabled {
+  opacity: 1;
+}
+
+.botao-perigo {
+  border-color: var(--atraso);
+  background: var(--atraso);
+  color: var(--fundo);
+}
+
+.avatar-vazio {
+  background: var(--elevado);
+}
+
+.botao-pequeno {
+  min-height: 42px;
+  padding: 0 16px;
+}
+
+.contagem {
+  color: var(--suave);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ---------- Portfólio ---------- */
+
+.vitrine-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 12px;
+}
+
+.vitrine-cartao {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--linha);
+  border-radius: 20px;
+  background: var(--superficie);
+}
+
+.vitrine-cartao:hover {
+  border-color: var(--linha-forte);
+}
+
+.vitrine-cartao[data-dnd-dragging] {
+  border-color: var(--suave);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.85);
+}
+
+.vitrine-capa {
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: var(--elevado);
+}
+
+.vitrine-capa img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-user-drag: none;
+}
+
+.vitrine-sem-imagem {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  color: var(--suave);
+}
+
+/* Projeto oculto: tudo mais apagado, menos o interruptor. */
+.vitrine-cartao.oculto .vitrine-capa,
+.vitrine-cartao.oculto .vitrine-titulo,
+.vitrine-cartao.oculto .vitrine-host {
+  opacity: 0.4;
+}
+
+.vitrine-alca {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: grid;
+  place-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: rgb(0 0 0 / 0.65);
+  backdrop-filter: blur(8px);
+  color: var(--texto);
+  cursor: grab;
+  /* O dedo na alça arrasta, não rola a página. */
+  touch-action: none;
+}
+
+.vitrine-alca:active {
+  cursor: grabbing;
+}
+
+.vitrine-corpo {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px 10px;
+}
+
+.vitrine-titulo h2 {
+  font-size: 18px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.vitrine-host {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--suave);
+  font-size: 13px;
+}
+
+.vitrine-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--linha);
+}
+
+.vitrine-rodape .redondo {
+  width: 38px;
+  height: 38px;
+}
+
+.interruptor {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  color: var(--suave);
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.interruptor[data-ligado='true'] {
+  color: var(--texto);
+}
+
+.interruptor-trilho {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: none;
+  width: 46px;
+  height: 28px;
+  padding: 3px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 999px;
+  background: var(--elevado);
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+.interruptor[data-ligado='true'] .interruptor-trilho {
+  justify-content: flex-end;
+  border-color: var(--texto);
+  background: var(--texto);
+}
+
+.interruptor-bola {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--suave);
+}
+
+.interruptor[data-ligado='true'] .interruptor-bola {
+  background: var(--fundo);
+}
+
+.contador {
+  display: block;
+  margin-top: 6px;
+  color: var(--suave);
+  font-size: 12px;
+  text-align: right;
+}
+
+.imagem-area {
+  position: relative;
+  display: grid;
+  place-content: center;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1.5px dashed var(--linha-forte);
+  border-radius: 18px;
+  background: var(--superficie);
+  color: var(--suave);
+}
+
+.imagem-area img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.imagem-vazia {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-weight: 550;
+}
+
+.imagem-carregando {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  background: rgb(0 0 0 / 0.55);
+  color: var(--texto);
+}
+
+.imagem-acoes {
+  display: flex;
+  gap: 8px;
+}
+
+.vitrine-previa {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--linha);
+  border-radius: 20px;
+  background: var(--superficie);
+}
+
+.vitrine-previa.oculto {
+  opacity: 0.5;
+}
+
+.vitrine-previa-imagem {
+  display: grid;
+  place-content: center;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--elevado);
+  color: var(--suave);
+}
+
+.vitrine-previa-imagem img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vitrine-previa h3 {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.vitrine-previa p {
+  color: #c6c6c6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.vitrine-previa-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.botao-apagar {
+  border-color: color-mix(in srgb, var(--atraso) 45%, transparent);
+  color: var(--atraso);
+}
+
+/* Nas telas de formulário a barra de baixo some, então a de salvar desce. */
+.conteudo-formulario .barra-salvar {
+  inset: auto 0 0;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom));
+}
+
 .entrar-erro {
   color: var(--atraso);
   font-size: 14px;
@@ -1940,7 +2398,8 @@ body:has(dialog[open]) {
 }
 
 /* Entrada em sequência dos cartões. Em CSS, para não disputar a posição com o arraste. */
-.cartao.entrando {
+.cartao.entrando,
+.vitrine-cartao.entrando {
   animation: entrar-cartao 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
   animation-delay: calc(var(--ordem) * 30ms);
 }
@@ -2150,6 +2609,40 @@ body:has(dialog[open]) {
     .painel[open] {
       translate: 0 -8px;
       opacity: 0;
+    }
+  }
+
+  .barra-salvar,
+  .conteudo-formulario .barra-salvar {
+    inset: auto 0 0 232px;
+    justify-content: flex-end;
+    padding: 14px 44px;
+  }
+
+  /* A confirmação fica no meio da tela, com o fundo escurecido. */
+  .painel-confirmar {
+    inset: 0;
+    width: 400px;
+    height: fit-content;
+    margin: auto;
+    translate: 0 8px;
+  }
+
+  .painel-confirmar[open] {
+    translate: 0 0;
+  }
+
+  .painel-confirmar[open]::backdrop {
+    background: rgb(0 0 0 / 0.7);
+  }
+
+  @starting-style {
+    .painel-confirmar[open] {
+      translate: 0 8px;
+    }
+
+    .painel-confirmar[open]::backdrop {
+      background: transparent;
     }
   }
 

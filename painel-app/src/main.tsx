@@ -2,22 +2,27 @@ import type { Session } from '@supabase/supabase-js'
 import { MotionConfig } from 'motion/react'
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { HashRouter, Navigate, Route, Routes } from 'react-router'
+import { createHashRouter, Navigate, Outlet, RouterProvider } from 'react-router'
 import { ProvedorAvisos } from './componentes/Avisos'
 import { Casca } from './componentes/Casca'
 import { Espera } from './componentes/Espera'
 import { ProvedorDados } from './dados/Dados'
 import './estilos.css'
 import { sair, supabase } from './lib/supabase'
+import { ProvedorPerfil } from './perfil/Perfil'
+import { ProvedorPortfolio } from './portfolio/Portfolio'
 import { TelaCalendario } from './telas/Calendario'
 import { Conta } from './telas/Conta'
 import { Entrar } from './telas/Entrar'
 import { FormularioProjeto } from './telas/FormularioProjeto'
 import { Inicio } from './telas/Inicio'
+import { TelaPortfolio } from './telas/Portfolio'
 import { Projeto } from './telas/Projeto'
+import { ProjetoPortfolio } from './telas/ProjetoPortfolio'
 import { Projetos } from './telas/Projetos'
 
-function App() {
+/** Confere o login. Sem sessão nada é montado nem buscado: só a tela de entrada. */
+function Raiz() {
   // undefined: ainda conferindo se há uma sessão guardada.
   const [sessao, setSessao] = useState<Session | null | undefined>(undefined)
 
@@ -27,37 +32,51 @@ function App() {
   }, [])
 
   if (sessao === undefined) return <Espera />
-  // Sem sessão nada é montado nem buscado: só a tela de entrada.
   if (!sessao) return <Entrar />
 
   return (
     <ProvedorAvisos>
       <ProvedorDados key={sessao.user.id}>
-        <Routes>
-          <Route element={<Casca sair={sair} />}>
-            <Route index element={<Inicio />} />
-            <Route path="projetos" element={<Projetos />} />
-            <Route path="calendario" element={<TelaCalendario />} />
-            <Route path="conta" element={<Conta />} />
-            <Route path="novo" element={<FormularioProjeto key="novo" />} />
-            <Route path="projeto/:id" element={<Projeto />} />
-            <Route path="projeto/:id/editar" element={<FormularioProjeto key="editar" />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Route>
-        </Routes>
+        <ProvedorPerfil>
+          <ProvedorPortfolio>
+            <Outlet />
+          </ProvedorPortfolio>
+        </ProvedorPerfil>
       </ProvedorDados>
     </ProvedorAvisos>
   )
 }
 
+// Roteador de dados: é o que permite avisar antes de sair de uma tela com alterações sem salvar.
+const roteador = createHashRouter([
+  {
+    element: <Raiz />,
+    children: [
+      {
+        element: <Casca sair={sair} />,
+        children: [
+          { index: true, element: <Inicio /> },
+          { path: 'projetos', element: <Projetos /> },
+          { path: 'calendario', element: <TelaCalendario /> },
+          { path: 'portfolio', element: <TelaPortfolio /> },
+          { path: 'portfolio/:id', element: <ProjetoPortfolio /> },
+          { path: 'conta', element: <Conta /> },
+          { path: 'novo', element: <FormularioProjeto key="novo" /> },
+          { path: 'projeto/:id', element: <Projeto /> },
+          { path: 'projeto/:id/editar', element: <FormularioProjeto key="editar" /> },
+          { path: '*', element: <Navigate to="/" replace /> },
+        ],
+      },
+    ],
+  },
+])
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {/* Sem transições: com elas o campo de busca, ligado ao endereço, perde letras. */}
-    <HashRouter useTransitions={false}>
-      {/* "user": respeita o "reduzir movimento" do aparelho. */}
-      <MotionConfig reducedMotion="user">
-        <App />
-      </MotionConfig>
-    </HashRouter>
+    {/* "user": respeita o "reduzir movimento" do aparelho. */}
+    <MotionConfig reducedMotion="user">
+      {/* Sem transições: com elas o campo de busca, ligado ao endereço, perde letras. */}
+      <RouterProvider router={roteador} useTransitions={false} />
+    </MotionConfig>
   </StrictMode>,
 )

@@ -1,5 +1,26 @@
 import { KeyboardSensor, PointerActivationConstraints, PointerSensor } from '@dnd-kit/dom'
 
+/**
+ * Para listas com alça de arrastar. Na alça o dedo não rola a página, então dá para
+ * começar na hora, sem segurar.
+ */
+export const SENSORES_ALCA = [
+  PointerSensor.configure({
+    activationConstraints: () => [new PointerActivationConstraints.Distance({ value: 4 })],
+  }),
+  KeyboardSensor.configure({
+    keyboardCodes: {
+      start: ['Space', 'Enter'],
+      cancel: ['Escape'],
+      end: ['Space', 'Enter', 'Tab'],
+      up: ['ArrowUp'],
+      down: ['ArrowDown'],
+      left: ['ArrowLeft'],
+      right: ['ArrowRight'],
+    },
+  }),
+]
+
 export const SENSORES = [
   PointerSensor.configure({
     activationConstraints: (evento) =>

@@ -1,18 +1,20 @@
-import { CalendarDays, House, Layers, Plus } from 'lucide-react'
+import { CalendarDays, Globe, House, Layers, Plus } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
-import { PERFIL } from '../dados/perfil'
 import { MOLA_ABA } from '../lib/movimento'
+import { enderecoDaFoto, usePerfil } from '../perfil/Perfil'
 import { Marca } from './Marca'
 
 const INICIO = { para: '/', nome: 'Início', Icone: House }
 const PROJETOS = { para: '/projetos', nome: 'Projetos', Icone: Layers }
 const CALENDARIO = { para: '/calendario', nome: 'Calendário', Icone: CalendarDays }
+// No celular a barra de baixo já está cheia: o portfólio abre pela Conta.
+const PORTFOLIO = { para: '/portfolio', nome: 'Portfólio', Icone: Globe }
 
 export function Casca({ sair }: { sair: () => void }) {
   const { pathname } = useLocation()
-  const noFormulario = pathname === '/novo' || pathname.endsWith('/editar')
+  const noFormulario = pathname === '/novo' || pathname.endsWith('/editar') || pathname.startsWith('/portfolio/')
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -44,7 +46,12 @@ export function Casca({ sair }: { sair: () => void }) {
     </NavLink>
   )
 
-  const foto = <img className="avatar" src={PERFIL.foto} alt="" width="24" height="24" />
+  const { perfil } = usePerfil()
+  const foto = perfil?.foto ? (
+    <img className="avatar" src={enderecoDaFoto(perfil.foto)} alt="" width="24" height="24" />
+  ) : (
+    <span className="avatar avatar-vazio" aria-hidden="true" />
+  )
 
   return (
     <div className="casca">
@@ -54,7 +61,7 @@ export function Casca({ sair }: { sair: () => void }) {
           <Marca />
           Painel
         </Link>
-        <nav aria-label="Principal">{[INICIO, PROJETOS, CALENDARIO].map(naLateral)}</nav>
+        <nav aria-label="Principal">{[INICIO, PROJETOS, CALENDARIO, PORTFOLIO].map(naLateral)}</nav>
         <Link to="/novo" className="botao">
           <Plus size={18} /> Novo projeto
         </Link>
