@@ -10,6 +10,7 @@ import { Confirmar } from '../componentes/Confirmar'
 import { Expansivel } from '../componentes/Expansivel'
 import { Marca } from '../componentes/Marca'
 import { emailValido, formatarTelefone, lerTelefone, linkHttpsValido, mascararTelefone } from '../lib/contato'
+import { useCelular } from '../lib/celular'
 import { comoEndereco, prepararImagem, tamanhoLegivel, type ImagemPronta } from '../lib/imagem'
 import { enderecoDaFoto, usePerfil, type Perfil } from '../perfil/Perfil'
 
@@ -91,6 +92,7 @@ function Edicao({ perfil }: { perfil: Perfil }) {
   const { sair } = useOutletContext<{ sair: () => void }>()
   const { salvar, tecnologias } = usePerfil()
   const avisar = useAvisar()
+  const celular = useCelular()
 
   const [texto, setTexto] = useState(() => dePerfil(perfil))
   const [foto, setFoto] = useState<{ pronta: ImagemPronta; previa: string } | null>(null)
@@ -154,6 +156,12 @@ function Edicao({ perfil }: { perfil: Perfil }) {
     if (comErro) {
       // Abre a parte do primeiro erro, para ele não ficar escondido.
       setAberta(PARTE_DO_CAMPO[comErro] ?? null)
+      // No celular está tudo aberto: a tela rola até o campo.
+      if (celular) {
+        requestAnimationFrame(() =>
+          document.querySelector('.conta [aria-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
+        )
+      }
       return avisar('Confira os campos marcados', undefined, true)
     }
 
@@ -176,7 +184,9 @@ function Edicao({ perfil }: { perfil: Perfil }) {
 
   const aparecerBarra = sujo || estado !== 'parado'
   const imagem = foto?.previa ?? enderecoDaFoto(texto.foto)
+  // No celular as três partes ficam sempre abertas.
   const parte = (nome: Parte) => ({
+    fixa: celular,
     aberta: aberta === nome,
     aoTocar: () => setAberta(aberta === nome ? null : nome),
   })
@@ -293,11 +303,13 @@ function Edicao({ perfil }: { perfil: Perfil }) {
           </Campo>
         </Secao>
 
-        {/* No celular é por aqui que se chega ao portfólio. */}
-        <Link to="/portfolio" className="conta-linha">
-          Portfólio
-          <ArrowRight size={18} />
-        </Link>
+        {/* No celular o Portfólio está na barra de baixo. */}
+        {!celular && (
+          <Link to="/portfolio" className="conta-linha">
+            Portfólio
+            <ArrowRight size={18} />
+          </Link>
+        )}
       </div>
 
       <div className="conta-fim">
@@ -322,7 +334,28 @@ function Edicao({ perfil }: { perfil: Perfil }) {
   )
 }
 
-function Secao({ titulo, aberta, aoTocar, children }: { titulo: string; aberta: boolean; aoTocar: () => void; children: ReactNode }) {
+function Secao({
+  titulo,
+  fixa,
+  aberta,
+  aoTocar,
+  children,
+}: {
+  titulo: string
+  /** Sem abrir e fechar: o conteúdo aparece sempre. */
+  fixa: boolean
+  aberta: boolean
+  aoTocar: () => void
+  children: ReactNode
+}) {
+  if (fixa) {
+    return (
+      <section>
+        <h2 className="conta-titulo">{titulo}</h2>
+        <div className="conta-miolo">{children}</div>
+      </section>
+    )
+  }
   return (
     <section>
       <h2>
