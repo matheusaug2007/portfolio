@@ -19,7 +19,7 @@
   /* Cor dos gráficos de visitas. */
   --visita: #3987e5;
 
-  --barra-altura: 68px;
+  --barra-altura: 74px;
   color-scheme: dark;
 }
 
@@ -106,26 +106,34 @@ h2 {
     calc(var(--barra-altura) + 40px + env(safe-area-inset-bottom));
 }
 
+/* Barra do celular: uma pílula solta das bordas. */
 .barra {
   position: fixed;
-  inset: auto 0 0;
+  inset: auto 12px calc(10px + env(safe-area-inset-bottom));
   z-index: 10;
   display: grid;
   /* Cinco colunas iguais: o + fica bem no meio. */
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
-  height: calc(var(--barra-altura) + env(safe-area-inset-bottom));
-  padding-bottom: env(safe-area-inset-bottom);
-  background: rgb(0 0 0 / 0.86);
+  max-width: 440px;
+  height: 64px;
+  margin: 0 auto;
+  padding: 0 6px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 999px;
+  background: rgb(18 18 18 / 0.86);
   backdrop-filter: blur(16px);
-  border-top: 1px solid var(--linha);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.55);
 }
 
 .barra a {
   position: relative;
   display: grid;
+  place-content: center;
   justify-items: center;
   gap: 3px;
+  height: 52px;
+  border-radius: 999px;
   font-size: 10.5px;
   color: var(--suave);
 }
@@ -134,13 +142,13 @@ h2 {
   color: var(--texto);
 }
 
+/* Fundo do item aberto: desliza de um para outro. */
 .barra-ativo {
   position: absolute;
-  top: -11px;
-  width: 26px;
-  height: 3px;
-  border-radius: 0 0 3px 3px;
-  background: var(--texto);
+  inset: 0;
+  z-index: -1;
+  border-radius: 999px;
+  background: var(--elevado);
 }
 
 .avatar {
@@ -166,7 +174,7 @@ h2 {
 
 .barra .aviso-novos {
   position: absolute;
-  top: -6px;
+  top: 1px;
   left: calc(50% + 5px);
 }
 
@@ -178,6 +186,47 @@ h2 {
   border-radius: 50%;
   background: var(--texto);
   color: var(--fundo);
+}
+
+/* Digitando, a pílula sai para não ficar em cima do teclado. */
+.casca:has(:is(input:not([type='checkbox'], [type='radio'], [type='file']), textarea):focus) .barra {
+  translate: 0 calc(100% + 24px);
+  opacity: 0;
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .barra {
+    transition: translate 0.25s ease-out, opacity 0.2s, visibility 0.25s;
+    animation: pilula-entra 0.3s ease-out;
+  }
+
+  /* O ícone do item que abriu dá um pulinho; o tocado encolhe de leve. */
+  .barra a svg {
+    transition: scale 0.15s ease-out;
+  }
+
+  .barra a:active svg {
+    scale: 0.86;
+  }
+
+  .barra a.active svg {
+    animation: pilula-pulo 0.34s ease-out;
+  }
+}
+
+@keyframes pilula-entra {
+  from {
+    translate: 0 calc(100% + 24px);
+    opacity: 0;
+  }
+}
+
+@keyframes pilula-pulo {
+  40% {
+    translate: 0 -3px;
+    scale: 1.14;
+  }
 }
 
 .topo {
@@ -1895,6 +1944,16 @@ body:has(dialog[open]) {
   background: rgb(0 0 0 / 0.92);
   backdrop-filter: blur(16px);
   border-top: 1px solid var(--linha);
+}
+
+@media (max-width: 899px) {
+  .barra-salvar {
+    inset: auto 12px calc(var(--barra-altura) + 8px + env(safe-area-inset-bottom));
+    max-width: 440px;
+    margin: 0 auto;
+    border: 1px solid var(--linha-forte);
+    border-radius: 24px;
+  }
 }
 
 .botao-salvar {
