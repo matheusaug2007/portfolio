@@ -121,6 +121,29 @@ async function visitasDeOntem(hoje: string): Promise<Resumo['visitas']> {
   return { titulo: total === 1 ? '1 pessoa entrou' : `${total} pessoas entraram`, detalhe: frases.join(' ') }
 }
 
+/** Lembretes do calendário a fazer, até daqui a 7 dias. */
+async function lembretesAbertos(hoje: string) {
+  const { data, error } = await supabase
+    .from('lembretes')
+    .select('titulo, data, horario')
+    .eq('feito', false)
+    .order('data')
+    .order('horario', { nullsFirst: true })
+  // Se falhar, o resto do resumo ainda vai.
+  if (error) {
+    console.error(error.message)
+    return []
+  }
+  return data
+    .map((l) => ({
+      titulo: l.titulo as string,
+      data: l.data as string,
+      dias: diasEntre(hoje, l.data),
+      horario: ((l.horario as string | null) ?? '').slice(0, 5),
+    }))
+    .filter((l) => l.dias <= 7)
+}
+
 async function montarResumo(): Promise<Resumo> {
   const hoje = dataDeHoje()
 
@@ -151,6 +174,7 @@ async function montarResumo(): Promise<Resumo> {
     .map((t) => ({ data: t.prazo as string, dias: diasEntre(hoje, t.prazo), projeto: t.nome as string, tarefa: (t.proximo_passo || 'Entrega') as string }))
     .filter((t) => t.dias <= 7)
     .sort((a, b) => a.dias - b.dias)
+  const lembretes = await lembretesAbertos(hoje)
 
   // O que resolver hoje, do mais urgente para o menos.
   const pendencias: Pendencia[] = [
@@ -167,6 +191,14 @@ async function montarResumo(): Promise<Resumo> {
         tipo: 'Deploy com erro', cor: '#c4620a', titulo: t.nome,
         detalhe: 'A última publicação não deu certo.', link: PAINEL,
         acao: `conferir o deploy de ${t.nome}`,
+      })),
+    ...lembretes
+      .filter((l) => l.dias <= 0)
+      .map((l) => ({
+        tipo: 'Lembrete', cor: '#0e7490', titulo: l.titulo,
+        detalhe: l.dias < 0 ? `Era ${quando(l.data, l.dias)}.` : l.horario ? `Hoje às ${l.horario}.` : 'Para hoje.',
+        link: `${PAINEL}#/calendario?dia=${l.data}`,
+        acao: `lembrar de: ${l.titulo}`,
       })),
     ...contas
       .filter((c) => c.dias <= 0)
@@ -191,6 +223,9 @@ async function montarResumo(): Promise<Resumo> {
   ]
 
   const proximos = [
+    ...lembretes
+      .filter((l) => l.dias > 0)
+      .map((l) => ({ data: l.data, dias: l.dias, texto: l.horario ? `${l.titulo} · ${l.horario}` : l.titulo })),
     ...entregas.filter((t) => t.dias > 0).map((t) => ({ data: t.data, dias: t.dias, texto: `${t.tarefa} · ${t.projeto}` })),
     ...contas.filter((c) => c.dias > 0).map((c) => ({ data: c.data, dias: c.dias, texto: `Receber ${c.valor} · ${c.projeto}` })),
   ]

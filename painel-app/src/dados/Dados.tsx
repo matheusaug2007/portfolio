@@ -4,7 +4,7 @@ import { useAvisar } from '../componentes/Avisos'
 import { Espera } from '../componentes/Espera'
 import { hoje, novoId } from '../lib/formatos'
 import { supabase } from '../lib/supabase'
-import type { Cliente, Cobranca, Conversa, HistoricoVerificacao, Pedido, Status, Trabalho, Verificacao } from './tipos'
+import type { Cliente, Cobranca, Conversa, HistoricoVerificacao, Lembrete, Pedido, Status, Trabalho, Verificacao } from './tipos'
 
 export type NovoTrabalho = Omit<Trabalho, 'id' | 'posicao' | 'atualizado_em'>
 
@@ -35,6 +35,7 @@ interface Base {
   verificacoes: Verificacao[]
   /** Pedidos de orçamento, do mais novo para o mais antigo. */
   pedidos: Pedido[]
+  lembretes: Lembrete[]
   /** Conferências de site dos últimos 7 dias, da mais antiga para a mais nova. */
   historico: HistoricoVerificacao[]
 }
@@ -51,6 +52,9 @@ interface Dados extends Base {
   criarConversa: (dados: Omit<Conversa, 'id'>) => void
   criarCobranca: (dados: Omit<Cobranca, 'id' | 'pago_em'>) => void
   alternarPagamento: (id: string) => void
+  criarLembrete: (dados: Omit<Lembrete, 'id'>) => void
+  atualizarLembrete: (id: string, mudancas: Partial<Omit<Lembrete, 'id'>>) => void
+  apagarLembrete: (id: string) => void
   atualizarPedido: (id: string, mudancas: Partial<Pick<Pedido, 'situacao' | 'anotacoes' | 'trabalho_id'>>) => void
   apagarPedido: (id: string) => void
   /** Cria o cliente e o projeto a partir do pedido e devolve o código do projeto. */
@@ -97,8 +101,22 @@ async function carregarPedidos(): Promise<Pedido[]> {
   return data as Pedido[]
 }
 
+// Mesma ideia: sem a tabela de lembretes, o painel abre sem eles.
+async function carregarLembretes(): Promise<Lembrete[]> {
+  const { data, error } = await supabase
+    .from('lembretes')
+    .select('id, titulo, data, horario, anotacao, trabalho_id, feito')
+    .order('data')
+  if (error) {
+    console.warn(error)
+    return []
+  }
+  // O banco devolve "14:30:00".
+  return (data as Lembrete[]).map((l) => ({ ...l, horario: l.horario?.slice(0, 5) ?? null }))
+}
+
 async function carregar(): Promise<Base> {
-  const [clientes, trabalhos, conversas, cobrancas, verificacoes, historico, pedidos] = await Promise.all([
+  const [clientes, trabalhos, conversas, cobrancas, verificacoes, historico, pedidos, lembretes] = await Promise.all([
     supabase.from('clientes').select('*').order('nome'),
     supabase.from('trabalhos').select('*').order('posicao').order('atualizado_em', { ascending: false }),
     supabase.from('conversas').select('*').order('data', { ascending: false }),
@@ -106,6 +124,7 @@ async function carregar(): Promise<Base> {
     supabase.from('verificacoes').select('*'),
     carregarHistorico(),
     carregarPedidos(),
+    carregarLembretes(),
   ])
   const erro = clientes.error ?? trabalhos.error ?? conversas.error ?? cobrancas.error ?? verificacoes.error
   if (erro) throw erro
@@ -117,6 +136,7 @@ async function carregar(): Promise<Base> {
     verificacoes: verificacoes.data as Verificacao[],
     historico,
     pedidos,
+    lembretes,
   }
 }
 
@@ -130,7 +150,7 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
   const [base, setBase] = useState<Base | null>(null)
   const [falhou, setFalhou] = useState(false)
   // Cópia sempre atual: o "Desfazer" é chamado depois que a tela já mudou.
-  const atual = useRef<Base>({ clientes: [], trabalhos: [], conversas: [], cobrancas: [], verificacoes: [], historico: [], pedidos: [] })
+  const atual = useRef<Base>({ clientes: [], trabalhos: [], conversas: [], cobrancas: [], verificacoes: [], historico: [], pedidos: [], lembretes: [] })
   const fila = useRef(Promise.resolve())
   const pendentes = useRef(0)
   const gravacoes = useRef(0)
@@ -215,7 +235,8 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
           conversas: outros(atual.current.conversas),
           verificacoes: outros(atual.current.verificacoes),
           historico: outros(atual.current.historico),
-          // O pedido de orçamento continua guardado, só perde a ligação.
+          // Pedido de orçamento e lembrete continuam guardados, só perdem a ligação.
+          lembretes: atual.current.lembretes.map((l) => (l.trabalho_id === id ? { ...l, trabalho_id: null } : l)),
           pedidos: atual.current.pedidos.map((p) => (p.trabalho_id === id ? { ...p, trabalho_id: null } : p)),
         })
         gravar(() => supabase.from('trabalhos').delete().eq('id', id))
@@ -264,6 +285,19 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
         const pago_em = cobranca.pago_em ? null : hoje()
         mudar({ cobrancas: trocar(atual.current.cobrancas, id, { pago_em }) })
         gravar(() => supabase.from('cobrancas').update({ pago_em }).eq('id', id))
+      },
+      criarLembrete(dados) {
+        const lembrete = { ...dados, id: novoId() }
+        mudar({ lembretes: [...atual.current.lembretes, lembrete] })
+        gravar(() => supabase.from('lembretes').insert(lembrete))
+      },
+      atualizarLembrete(id, mudancas) {
+        mudar({ lembretes: trocar(atual.current.lembretes, id, mudancas) })
+        gravar(() => supabase.from('lembretes').update(mudancas).eq('id', id))
+      },
+      apagarLembrete(id) {
+        mudar({ lembretes: atual.current.lembretes.filter((l) => l.id !== id) })
+        gravar(() => supabase.from('lembretes').delete().eq('id', id))
       },
       atualizarPedido(id, mudancas) {
         mudar({ pedidos: trocar(atual.current.pedidos, id, mudancas) })
