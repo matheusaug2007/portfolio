@@ -4,7 +4,7 @@ import { useAvisar } from '../componentes/Avisos'
 import { Espera } from '../componentes/Espera'
 import { hoje, novoId } from '../lib/formatos'
 import { supabase } from '../lib/supabase'
-import type { Cliente, Cobranca, Conversa, HistoricoVerificacao, Lembrete, Pedido, Status, Trabalho, Verificacao } from './tipos'
+import type { Cliente, Cobranca, Conversa, HistoricoVerificacao, Lembrete, Pedido, Status, TipoLembrete, Trabalho, Verificacao } from './tipos'
 
 export type NovoTrabalho = Omit<Trabalho, 'id' | 'posicao' | 'atualizado_em'>
 
@@ -36,6 +36,7 @@ interface Base {
   /** Pedidos de orçamento, do mais novo para o mais antigo. */
   pedidos: Pedido[]
   lembretes: Lembrete[]
+  tiposLembrete: TipoLembrete[]
   /** Conferências de site dos últimos 7 dias, da mais antiga para a mais nova. */
   historico: HistoricoVerificacao[]
 }
@@ -55,6 +56,11 @@ interface Dados extends Base {
   criarLembrete: (dados: Omit<Lembrete, 'id'>) => void
   atualizarLembrete: (id: string, mudancas: Partial<Omit<Lembrete, 'id'>>) => void
   apagarLembrete: (id: string) => void
+  /** Devolve o código do tipo novo. */
+  criarTipo: (nome: string, cor: string) => string
+  atualizarTipo: (id: string, mudancas: Partial<Pick<TipoLembrete, 'nome' | 'cor'>>) => void
+  /** Os lembretes desse tipo continuam, sem tipo. */
+  apagarTipo: (id: string) => void
   atualizarPedido: (id: string, mudancas: Partial<Pick<Pedido, 'situacao' | 'anotacoes' | 'trabalho_id'>>) => void
   apagarPedido: (id: string) => void
   /** Cria o cliente e o projeto a partir do pedido e devolve o código do projeto. */
@@ -103,10 +109,8 @@ async function carregarPedidos(): Promise<Pedido[]> {
 
 // Mesma ideia: sem a tabela de lembretes, o painel abre sem eles.
 async function carregarLembretes(): Promise<Lembrete[]> {
-  const { data, error } = await supabase
-    .from('lembretes')
-    .select('id, titulo, data, horario, anotacao, trabalho_id, feito')
-    .order('data')
+  // Todas as colunas: assim a lista não some se o SQL dos tipos ainda não tiver sido rodado.
+  const { data, error } = await supabase.from('lembretes').select('*').order('data')
   if (error) {
     console.warn(error)
     return []
@@ -115,8 +119,17 @@ async function carregarLembretes(): Promise<Lembrete[]> {
   return (data as Lembrete[]).map((l) => ({ ...l, horario: l.horario?.slice(0, 5) ?? null }))
 }
 
+async function carregarTipos(): Promise<TipoLembrete[]> {
+  const { data, error } = await supabase.from('tipos_lembrete').select('*').order('posicao')
+  if (error) {
+    console.warn(error)
+    return []
+  }
+  return data as TipoLembrete[]
+}
+
 async function carregar(): Promise<Base> {
-  const [clientes, trabalhos, conversas, cobrancas, verificacoes, historico, pedidos, lembretes] = await Promise.all([
+  const [clientes, trabalhos, conversas, cobrancas, verificacoes, historico, pedidos, lembretes, tiposLembrete] = await Promise.all([
     supabase.from('clientes').select('*').order('nome'),
     supabase.from('trabalhos').select('*').order('posicao').order('atualizado_em', { ascending: false }),
     supabase.from('conversas').select('*').order('data', { ascending: false }),
@@ -125,6 +138,7 @@ async function carregar(): Promise<Base> {
     carregarHistorico(),
     carregarPedidos(),
     carregarLembretes(),
+    carregarTipos(),
   ])
   const erro = clientes.error ?? trabalhos.error ?? conversas.error ?? cobrancas.error ?? verificacoes.error
   if (erro) throw erro
@@ -137,6 +151,7 @@ async function carregar(): Promise<Base> {
     historico,
     pedidos,
     lembretes,
+    tiposLembrete,
   }
 }
 
@@ -150,7 +165,7 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
   const [base, setBase] = useState<Base | null>(null)
   const [falhou, setFalhou] = useState(false)
   // Cópia sempre atual: o "Desfazer" é chamado depois que a tela já mudou.
-  const atual = useRef<Base>({ clientes: [], trabalhos: [], conversas: [], cobrancas: [], verificacoes: [], historico: [], pedidos: [], lembretes: [] })
+  const atual = useRef<Base>({ clientes: [], trabalhos: [], conversas: [], cobrancas: [], verificacoes: [], historico: [], pedidos: [], lembretes: [], tiposLembrete: [] })
   const fila = useRef(Promise.resolve())
   const pendentes = useRef(0)
   const gravacoes = useRef(0)
@@ -298,6 +313,24 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
       apagarLembrete(id) {
         mudar({ lembretes: atual.current.lembretes.filter((l) => l.id !== id) })
         gravar(() => supabase.from('lembretes').delete().eq('id', id))
+      },
+      criarTipo(nome, cor) {
+        const id = novoId()
+        const posicao = Math.max(0, ...atual.current.tiposLembrete.map((t) => t.posicao)) + 1
+        mudar({ tiposLembrete: [...atual.current.tiposLembrete, { id, nome, cor, chave: null, posicao }] })
+        gravar(() => supabase.from('tipos_lembrete').insert({ id, nome, cor, posicao }))
+        return id
+      },
+      atualizarTipo(id, mudancas) {
+        mudar({ tiposLembrete: trocar(atual.current.tiposLembrete, id, mudancas) })
+        gravar(() => supabase.from('tipos_lembrete').update(mudancas).eq('id', id))
+      },
+      apagarTipo(id) {
+        mudar({
+          tiposLembrete: atual.current.tiposLembrete.filter((t) => t.id !== id),
+          lembretes: atual.current.lembretes.map((l) => (l.tipo_id === id ? { ...l, tipo_id: null } : l)),
+        })
+        gravar(() => supabase.from('tipos_lembrete').delete().eq('id', id))
       },
       atualizarPedido(id, mudancas) {
         mudar({ pedidos: trocar(atual.current.pedidos, id, mudancas) })

@@ -1,7 +1,9 @@
 import { Bell, CircleDollarSign, CornerDownRight, Flag } from 'lucide-react'
 import { Link } from 'react-router'
+import { useDados } from '../dados/Dados'
 import type { Item } from '../lib/agenda'
 import { diaEMes, moeda, urgencia } from '../lib/formatos'
+import { tipoDoItem } from '../lib/tiposLembrete'
 
 const MARCAS = {
   passo: { Icone: CornerDownRight, nome: 'Próximo passo' },
@@ -12,6 +14,7 @@ const MARCAS = {
 
 export function LinhaAgenda({ item }: { item: Item }) {
   const { Icone, nome } = MARCAS[item.tipo]
+  const tipo = tipoDoItem(item, useDados().tiposLembrete)
 
   return (
     <Link to={item.destino} className={`item item-${item.tipo}`}>
@@ -22,7 +25,7 @@ export function LinhaAgenda({ item }: { item: Item }) {
       ) : (
         <span className="item-data">—</span>
       )}
-      <Icone size={16} role="img" aria-label={nome} />
+      <Icone size={16} role="img" aria-label={nome} style={tipo && { color: tipo.cor }} />
       <strong className="item-projeto">{item.projeto}</strong>
       <span className="item-texto">{item.texto}</span>
       {item.valor !== undefined && <strong className="item-valor">{moeda(item.valor)}</strong>}

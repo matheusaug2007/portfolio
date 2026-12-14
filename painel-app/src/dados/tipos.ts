@@ -84,7 +84,18 @@ export interface Lembrete {
   horario: string | null
   anotacao: string
   trabalho_id: string | null
+  tipo_id: string | null
   feito: boolean
+}
+
+/** Tipo de lembrete, com a cor que aparece no calendário. */
+export interface TipoLembrete {
+  id: string
+  nome: string
+  cor: string
+  /** Só nos dois que vêm dos projetos, que não podem ser apagados. */
+  chave: 'prazo' | 'cobranca' | null
+  posicao: number
 }
 
 export interface Verificacao {
