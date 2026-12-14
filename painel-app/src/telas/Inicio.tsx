@@ -1,3 +1,4 @@
+import { User } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
@@ -9,6 +10,7 @@ import { useDados } from '../dados/Dados'
 import { agrupar, montarAgenda, type Item } from '../lib/agenda'
 import { moeda, quando, urgencia } from '../lib/formatos'
 import { entrada } from '../lib/movimento'
+import { enderecoDaFoto, usePerfil } from '../perfil/Perfil'
 
 const NUMEROS = [
   { status: 'ativo', nome: 'Ativos' },
@@ -23,11 +25,20 @@ export function Inicio() {
   const [destaque, ...resto] = montarAgenda(trabalhos, cobrancas, lembretes)
   const total = cobrancas.filter((c) => !c.pago_em).reduce((soma, c) => soma + c.valor, 0)
   const totalTexto = moeda(total)
+  const { perfil } = usePerfil()
 
   return (
     <>
       <header className="topo">
         <h1>Início</h1>
+        {/* Só no celular: no computador a Conta está no menu lateral. */}
+        <Link to="/conta" className="topo-conta" aria-label="Conta">
+          {perfil?.foto ? (
+            <img src={enderecoDaFoto(perfil.foto)} alt="" width="40" height="40" />
+          ) : (
+            <User size={20} />
+          )}
+        </Link>
       </header>
 
       {destaque && <Destaque item={destaque} />}

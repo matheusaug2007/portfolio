@@ -7,8 +7,10 @@ import { Escolhas } from '../componentes/Escolhas'
 import { Grade } from '../componentes/Grade'
 import { PainelFiltros } from '../componentes/PainelFiltros'
 import { Quadro } from '../componentes/Quadro'
+import { Seletor } from '../componentes/Seletor'
 import { useDados } from '../dados/Dados'
-import { NOME_STATUS, NOME_TIPO, PLURAL_STATUS, STATUS, type Tipo, type Trabalho } from '../dados/tipos'
+import { NOME_STATUS, NOME_TIPO, PLURAL_STATUS, STATUS, type Status, type Tipo, type Trabalho } from '../dados/tipos'
+import { useCelular } from '../lib/celular'
 import { semAcento } from '../lib/formatos'
 import { guardarLista } from '../lib/ultimaLista'
 
@@ -19,13 +21,17 @@ export function Projetos() {
   const avisar = useAvisar()
   // Grade ou quadro: o aparelho lembra a última escolha.
   const [visao, setVisao] = useState(() => (localStorage.getItem(VISAO) === 'quadro' ? 'quadro' : 'grade'))
-  const quadro = visao === 'quadro'
+  const celular = useCelular()
+  // No celular não há quadro: é sempre a lista, um status por vez.
+  const quadro = !celular && visao === 'quadro'
   // Os filtros ficam no endereço.
   const [filtros, setFiltros] = useSearchParams()
   const busca = filtros.get('busca') ?? ''
-  const status = filtros.get('status') ?? 'todos'
   const tipos = filtros.getAll('tipo')
   const receber = filtros.has('receber')
+  // No celular a lista abre nos ativos. Buscando ou vendo o que há a receber, procura em todos.
+  const padrao = celular && !busca.trim() && !receber ? 'ativo' : 'todos'
+  const status = filtros.get('status') ?? padrao
 
   useEffect(() => guardarLista(filtros.toString()), [filtros])
 
@@ -37,6 +43,9 @@ export function Projetos() {
 
   const definir = (nome: string, valor: string) =>
     mudar((novos) => (valor ? novos.set(nome, valor) : novos.delete(nome)))
+
+  // No celular o "todos" fica escrito no endereço, porque ali o padrão são os ativos.
+  const verStatus = (valor: string) => definir('status', valor === 'todos' && !celular ? '' : valor)
 
   const tocarTipo = (tipo: Tipo) =>
     mudar((novos) => {
@@ -72,6 +81,18 @@ export function Projetos() {
 
   const quantos = (aba: string) => filtrados.filter((t) => naAba(t, aba)).length
 
+  const opcoesDeStatus = [
+    { valor: 'todos', rotulo: 'Todos', quantidade: quantos('todos') },
+    ...STATUS.map((s) => ({ valor: s, rotulo: PLURAL_STATUS[s], status: s, quantidade: quantos(s) })),
+  ]
+
+  /** Grava a nova ordem e o novo status, com a opção de desfazer. */
+  function mudarStatus(ids: string[], trabalho: Trabalho, novo: Status) {
+    const antes = visiveis.map((t) => t.id)
+    reorganizar(ids, { id: trabalho.id, status: novo })
+    avisar(`Status: ${NOME_STATUS[novo]}`, () => reorganizar(antes, { id: trabalho.id, status: trabalho.status }))
+  }
+
   function mudarVisao(nova: string) {
     localStorage.setItem(VISAO, nova)
     setVisao(nova)
@@ -81,16 +102,18 @@ export function Projetos() {
     <>
       <header className="topo">
         <h1>Projetos</h1>
-        <Escolhas
-          nome="Visualização"
-          unica
-          opcoes={[
-            { valor: 'grade', rotulo: 'Grade' },
-            { valor: 'quadro', rotulo: 'Quadro' },
-          ]}
-          marcadas={[visao]}
-          aoTocar={mudarVisao}
-        />
+        {!celular && (
+          <Escolhas
+            nome="Visualização"
+            unica
+            opcoes={[
+              { valor: 'grade', rotulo: 'Grade' },
+              { valor: 'quadro', rotulo: 'Quadro' },
+            ]}
+            marcadas={[visao]}
+            aoTocar={mudarVisao}
+          />
+        )}
       </header>
 
       <div className="filtros">
@@ -115,16 +138,12 @@ export function Projetos() {
           />
         </div>
 
-        {!quadro && (
-          <Abas
-            nome="Status"
-            ativa={status}
-            aoTocar={(v) => definir('status', v === 'todos' ? '' : v)}
-            abas={[
-              { valor: 'todos', rotulo: 'Todos', quantidade: quantos('todos') },
-              ...STATUS.map((s) => ({ valor: s, rotulo: PLURAL_STATUS[s], status: s, quantidade: quantos(s) })),
-            ]}
-          />
+        {celular ? (
+          <div className="filtros-linha">
+            <Seletor nome="Status" ativa={status} aoTocar={verStatus} opcoes={opcoesDeStatus} />
+          </div>
+        ) : (
+          !quadro && <Abas nome="Status" ativa={status} aoTocar={verStatus} abas={opcoesDeStatus} />
         )}
 
         {(receber || tipos.length > 0) && (
@@ -156,26 +175,37 @@ export function Projetos() {
       ) : visiveis.length === 0 ? (
         <div className="vazio">
           <h2>Nenhum projeto</h2>
-          <button type="button" className="botao botao-contorno" onClick={() => setFiltros({}, { replace: true })}>
-            Limpar filtros
-          </button>
+          {(busca || receber || tipos.length > 0 || !celular) && (
+            <button type="button" className="botao botao-contorno" onClick={() => setFiltros({}, { replace: true })}>
+              Limpar filtros
+            </button>
+          )}
         </div>
       ) : quadro ? (
         <Quadro
           trabalhos={visiveis}
           aReceber={aReceber}
           aoSoltar={(ids, mudou) => {
-            const antes = visiveis.map((t) => t.id)
             if (!mudou) return reorganizar(ids)
-            const { trabalho, status: novo } = mudou
-            reorganizar(ids, { id: trabalho.id, status: novo })
-            avisar(`Status: ${NOME_STATUS[novo]}`, () =>
-              reorganizar(antes, { id: trabalho.id, status: trabalho.status }),
-            )
+            mudarStatus(ids, mudou.trabalho, mudou.status)
           }}
         />
       ) : (
-        <Grade trabalhos={visiveis} aReceber={aReceber} aoOrdenar={reorganizar} />
+        <Grade
+          trabalhos={visiveis}
+          aReceber={aReceber}
+          aoOrdenar={reorganizar}
+          aoMover={
+            celular
+              ? (trabalho, novo) =>
+                  mudarStatus(
+                    visiveis.map((t) => t.id),
+                    trabalho,
+                    novo,
+                  )
+              : undefined
+          }
+        />
       )}
     </>
   )

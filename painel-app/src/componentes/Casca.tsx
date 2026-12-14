@@ -11,7 +11,8 @@ const INICIO = { para: '/', nome: 'Início', Icone: House }
 const PROJETOS = { para: '/projetos', nome: 'Projetos', Icone: Layers }
 const ORCAMENTOS = { para: '/orcamentos', nome: 'Orçamentos', Icone: Inbox }
 const CALENDARIO = { para: '/calendario', nome: 'Calendário', Icone: CalendarDays }
-// No celular a barra de baixo já está cheia: as visitas abrem pelo Início e o portfólio pela Conta.
+// No celular a barra de baixo tem pouco espaço: as visitas abrem pelo Início, a Conta pela foto
+// no alto do Início, e os orçamentos ficam dentro do Portfólio.
 const VISITAS = { para: '/visitas', nome: 'Visitas', Icone: ChartColumn }
 const PORTFOLIO = { para: '/portfolio', nome: 'Portfólio', Icone: Globe }
 
@@ -33,8 +34,9 @@ export function Casca({ sair }: { sair: () => void }) {
   const { pedidos } = useDados()
   const novos = pedidos.filter((p) => p.situacao === 'novo').length
   // Bolinha com a quantidade de orçamentos ainda não vistos.
-  const aviso = (para: string) =>
-    para === ORCAMENTOS.para && novos > 0 && <span className="aviso-novos" aria-label={`${novos} novos`}>{novos}</span>
+  const bolinha = novos > 0 && <span className="aviso-novos" aria-label={`${novos} novos`}>{novos}</span>
+  const aviso = (para: string) => para === ORCAMENTOS.para && bolinha
+  const noPortfolio = /^\/(portfolio|orcamentos)(\/|$)/.test(pathname)
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -62,7 +64,6 @@ export function Casca({ sair }: { sair: () => void }) {
           {isActive && indicador('barra-ativo')}
           <Icone size={22} />
           {nome}
-          {aviso(para)}
         </>
       )}
     </NavLink>
@@ -123,17 +124,18 @@ export function Casca({ sair }: { sair: () => void }) {
           <Link to="/novo" className="barra-novo" aria-label="Novo projeto">
             <Plus size={26} />
           </Link>
-          {naBarra(ORCAMENTOS)}
+          {/* Com orçamento novo, o Portfólio já abre nele. */}
+          <Link
+            to={novos > 0 ? ORCAMENTOS.para : PORTFOLIO.para}
+            className={noPortfolio ? 'active' : undefined}
+            aria-current={noPortfolio ? 'page' : undefined}
+          >
+            {noPortfolio && indicador('barra-ativo')}
+            <PORTFOLIO.Icone size={22} />
+            {PORTFOLIO.nome}
+            {bolinha}
+          </Link>
           {naBarra(CALENDARIO)}
-          <NavLink to="/conta">
-            {({ isActive }) => (
-              <>
-                {isActive && indicador('barra-ativo')}
-                {foto}
-                Conta
-              </>
-            )}
-          </NavLink>
         </motion.nav>
       )}
     </div>
