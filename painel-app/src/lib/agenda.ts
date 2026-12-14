@@ -1,21 +1,23 @@
-import type { Cobranca, Trabalho } from '../dados/tipos'
+import type { Cobranca, Lembrete, Trabalho } from '../dados/tipos'
 import { diasAte } from './formatos'
 
 export interface Item {
   chave: string
-  trabalhoId: string
-  tipo: 'passo' | 'prazo' | 'cobranca'
+  /** Para onde o toque leva. */
+  destino: string
+  tipo: 'passo' | 'prazo' | 'cobranca' | 'lembrete'
   data: string | null
+  /** O destaque da linha: o projeto ou, num lembrete, o título dele. */
   projeto: string
   texto: string
   valor?: number
 }
 
 /**
- * Junta próximos passos, prazos e cobranças, do mais urgente para o menos.
+ * Junta próximos passos, prazos, cobranças e lembretes a fazer, do mais urgente para o menos.
  * Um projeto aparece uma vez só: o próximo passo usa o prazo do projeto como data.
  */
-export function montarAgenda(trabalhos: Trabalho[], cobrancas: Cobranca[]): Item[] {
+export function montarAgenda(trabalhos: Trabalho[], cobrancas: Cobranca[], lembretes: Lembrete[] = []): Item[] {
   const dosProjetos: Item[] = trabalhos
     .filter((t) => {
       const emAberto = t.status === 'ativo' || t.status === 'pausado'
@@ -23,7 +25,7 @@ export function montarAgenda(trabalhos: Trabalho[], cobrancas: Cobranca[]): Item
     })
     .map((t) => ({
       chave: `t${t.id}`,
-      trabalhoId: t.id,
+      destino: `/projeto/${t.id}`,
       tipo: t.proximo_passo ? 'passo' : 'prazo',
       data: t.prazo,
       projeto: t.nome,
@@ -34,7 +36,7 @@ export function montarAgenda(trabalhos: Trabalho[], cobrancas: Cobranca[]): Item
     .filter((c) => !c.pago_em)
     .map((c) => ({
       chave: `c${c.id}`,
-      trabalhoId: c.trabalho_id,
+      destino: `/projeto/${c.trabalho_id}`,
       tipo: 'cobranca',
       data: c.vencimento,
       projeto: trabalhos.find((t) => t.id === c.trabalho_id)?.nome ?? '',
@@ -42,7 +44,19 @@ export function montarAgenda(trabalhos: Trabalho[], cobrancas: Cobranca[]): Item
       valor: c.valor,
     }))
 
-  return [...dosProjetos, ...dasCobrancas].sort((a, b) =>
+  const dosLembretes: Item[] = lembretes
+    .filter((l) => !l.feito)
+    .sort((a, b) => (a.horario ?? '').localeCompare(b.horario ?? ''))
+    .map((l) => ({
+      chave: `l${l.id}`,
+      destino: `/calendario?dia=${l.data}`,
+      tipo: 'lembrete',
+      data: l.data,
+      projeto: l.titulo,
+      texto: [l.horario, trabalhos.find((t) => t.id === l.trabalho_id)?.nome].filter(Boolean).join(' · '),
+    }))
+
+  return [...dosLembretes, ...dosProjetos, ...dasCobrancas].sort((a, b) =>
     (a.data ?? '9').localeCompare(b.data ?? '9'),
   )
 }

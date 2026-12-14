@@ -75,6 +75,18 @@ export interface Cobranca {
   pago_em: string | null
 }
 
+/** Lembrete ou anotação marcado num dia do calendário. */
+export interface Lembrete {
+  id: string
+  titulo: string
+  data: string
+  /** "14:30". null: vale para o dia inteiro. */
+  horario: string | null
+  anotacao: string
+  trabalho_id: string | null
+  feito: boolean
+}
+
 export interface Verificacao {
   id: string
   trabalho_id: string

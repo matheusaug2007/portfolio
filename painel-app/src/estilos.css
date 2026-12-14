@@ -674,7 +674,8 @@ h2 {
   display: none;
 }
 
-.item-passo .item-texto {
+.item-passo .item-texto,
+.item-lembrete .item-texto:not(:empty) {
   display: block;
   grid-column: 3 / -1;
   overflow-wrap: anywhere;
@@ -2235,6 +2236,73 @@ body:has(dialog[open]) {
   margin: 0;
 }
 
+/* ---------- Lembretes ---------- */
+
+.lembretes li {
+  padding: 10px 0;
+}
+
+.lembretes li + li {
+  border-top: 1px solid var(--linha);
+}
+
+.lembrete {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.lembrete .marcar {
+  margin-top: 4px;
+}
+
+.lembrete-texto {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.lembrete-texto strong {
+  font-weight: 650;
+}
+
+.lembrete-texto small {
+  color: var(--suave);
+  font-size: 13px;
+  white-space: pre-line;
+}
+
+.lembrete.feito .lembrete-texto strong {
+  color: var(--suave);
+  text-decoration: line-through;
+}
+
+.lembrete-campos {
+  display: grid;
+  grid-template-columns: minmax(0, 130px) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.lembrete-campos label {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  color: var(--suave);
+  font-size: 13px;
+}
+
+.lembrete-campos .campo {
+  color: var(--texto);
+}
+
+.lembretes .gaveta {
+  margin-top: 10px;
+}
+
 /* ---------- Conta ---------- */
 
 .perfil {
@@ -2616,7 +2684,8 @@ body:has(dialog[open]) {
   }
 
   .item > *,
-  .item-passo .item-texto {
+  .item-passo .item-texto,
+  .item-lembrete .item-texto:not(:empty) {
     grid-row: 1;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2624,7 +2693,8 @@ body:has(dialog[open]) {
   }
 
   .item-texto,
-  .item-passo .item-texto {
+  .item-passo .item-texto,
+  .item-lembrete .item-texto:not(:empty) {
     display: block;
     grid-column: 4;
   }

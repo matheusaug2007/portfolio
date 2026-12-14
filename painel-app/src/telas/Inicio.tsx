@@ -17,10 +17,10 @@ const NUMEROS = [
 ] as const
 
 export function Inicio() {
-  const { trabalhos, cobrancas } = useDados()
+  const { trabalhos, cobrancas, lembretes } = useDados()
 
   // O mais urgente vira o destaque e não se repete na agenda.
-  const [destaque, ...resto] = montarAgenda(trabalhos, cobrancas)
+  const [destaque, ...resto] = montarAgenda(trabalhos, cobrancas, lembretes)
   const total = cobrancas.filter((c) => !c.pago_em).reduce((soma, c) => soma + c.valor, 0)
   const totalTexto = moeda(total)
 
@@ -81,15 +81,19 @@ export function Inicio() {
 }
 
 function Destaque({ item }: { item: Item }) {
+  // No lembrete o título é o que importa; horário e projeto ficam em cima, pequenos.
+  const lembrete = item.tipo === 'lembrete'
+  const titulo = item.valor ? `Receber ${moeda(item.valor)}` : lembrete ? item.projeto : item.texto
+
   return (
-    <Link to={`/projeto/${item.trabalhoId}`} className="destaque">
+    <Link to={item.destino} className="destaque">
       <span className="destaque-topo">
         <span className={item.data ? `destaque-quando ${urgencia(item.data)}` : 'destaque-quando'}>
           {item.data ? quando(item.data) : 'Sem prazo'}
         </span>
-        <span>{item.projeto}</span>
+        <span>{lembrete ? item.texto : item.projeto}</span>
       </span>
-      <strong>{item.valor ? `Receber ${moeda(item.valor)}` : item.texto}</strong>
+      <strong>{titulo}</strong>
     </Link>
   )
 }
