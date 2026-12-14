@@ -1046,6 +1046,36 @@ h2 {
 
 /* ---------- Projetos ---------- */
 
+.grade-curta {
+  gap: 8px;
+}
+
+.cartao-linha {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 8px;
+  border: 1px solid var(--linha);
+  border-radius: 16px;
+  background: var(--superficie);
+}
+
+.cartao-linha .cartao.cartao-quadro {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+}
+
+.cartao-linha[data-dnd-dragging] {
+  border-color: var(--suave);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.85);
+}
+
+.cartao-linha .redondo {
+  flex: none;
+}
+
 .filtros {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
