@@ -9,12 +9,13 @@ import { FormularioLembrete } from './FormularioLembrete'
 
 /** Um lembrete do dia: o círculo marca como feito e o texto abre a edição. */
 export function LinhaLembrete({ lembrete }: { lembrete: Lembrete }) {
-  const { trabalhos, atualizarLembrete, apagarLembrete, criarLembrete } = useDados()
+  const { trabalhos, tiposLembrete, atualizarLembrete, apagarLembrete, criarLembrete } = useDados()
   const avisar = useAvisar()
   const [editando, setEditando] = useState(false)
 
   const projeto = trabalhos.find((t) => t.id === lembrete.trabalho_id)?.nome
-  const detalhe = [lembrete.horario, projeto].filter(Boolean).join(' · ')
+  const tipo = tiposLembrete.find((t) => t.id === lembrete.tipo_id)
+  const detalhe = [tipo?.nome, lembrete.horario, projeto].filter(Boolean).join(' · ')
 
   function apagar() {
     const { id, ...guardado } = lembrete
@@ -38,7 +39,12 @@ export function LinhaLembrete({ lembrete }: { lembrete: Lembrete }) {
         </button>
         <button type="button" className="lembrete-texto" aria-expanded={editando} onClick={() => setEditando(!editando)}>
           <strong>{lembrete.titulo}</strong>
-          {detalhe && <small>{detalhe}</small>}
+          {detalhe && (
+            <small>
+              {tipo && <i className="bolinha" style={{ background: tipo.cor }} />}
+              {detalhe}
+            </small>
+          )}
           {lembrete.anotacao && <small>{lembrete.anotacao}</small>}
         </button>
       </div>
@@ -47,8 +53,8 @@ export function LinhaLembrete({ lembrete }: { lembrete: Lembrete }) {
         <FormularioLembrete
           inicial={lembrete}
           aoApagar={apagar}
-          aoSalvar={({ titulo, data, horario, anotacao, trabalho_id }) => {
-            atualizarLembrete(lembrete.id, { titulo, data, horario, anotacao, trabalho_id })
+          aoSalvar={({ titulo, data, horario, anotacao, trabalho_id, tipo_id }) => {
+            atualizarLembrete(lembrete.id, { titulo, data, horario, anotacao, trabalho_id, tipo_id })
             setEditando(false)
             avisar(data === lembrete.data ? 'Lembrete salvo' : `Lembrete movido para ${porExtenso(data)}`)
           }}

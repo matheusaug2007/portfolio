@@ -2211,18 +2211,99 @@ body:has(dialog[open]) {
 }
 
 .dia-pontos i {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: currentColor;
+  /* Sobre o dia marcado (branco), a cor continua visível. */
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 55%);
 }
 
-.dia-pontos .atrasado {
-  background: var(--atraso);
+.dia-titulos {
+  display: none;
 }
 
-.dia-pontos .perto {
-  background: var(--pausado);
+.bolinha {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+
+.escolha .bolinha {
+  margin-right: 0;
+}
+
+/* ---------- Próximo compromisso ---------- */
+
+.proximo {
+  width: 100%;
+  margin-bottom: 24px;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.proximo > strong {
+  font-size: clamp(22px, 5vw, 32px);
+}
+
+.proximo-tipo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.proximo-tipo i {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--fundo);
+  border-radius: 50%;
+}
+
+/* ---------- Tipos de lembrete ---------- */
+
+.tipos {
+  display: grid;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.tipos li {
+  padding: 6px 0;
+}
+
+.tipo-linha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tipo-linha .campo {
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 12px;
+}
+
+.cor {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.cor[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--fundo), 0 0 0 4px var(--texto);
+}
+
+.paleta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 4px 4px;
 }
 
 .calendario-tela {
@@ -2230,6 +2311,14 @@ body:has(dialog[open]) {
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 28px;
+}
+
+/* A lista vai para o lado só quando sobra largura para os títulos dentro dos dias. */
+@media (min-width: 1200px) {
+  .calendario-tela {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 24px;
+  }
 }
 
 .agenda-dia {
@@ -2717,9 +2806,82 @@ body:has(dialog[open]) {
     inset: auto 24px 24px auto;
   }
 
-  .calendario-tela {
-    grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
-    gap: 40px;
+  /* Mês grande: os títulos aparecem dentro de cada dia. */
+  .calendario-grande .calendario-grade {
+    grid-auto-rows: 112px;
+    gap: 6px;
+  }
+
+  .calendario-grande .calendario-semana {
+    gap: 6px;
+  }
+
+  .calendario-grande .dia {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 4px;
+    min-width: 0;
+    overflow: hidden;
+    padding: 6px;
+    text-align: left;
+  }
+
+  .calendario-grande .dia-numero {
+    display: grid;
+    place-content: center;
+    align-self: flex-start;
+    min-width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .calendario-grande .dia-hoje {
+    box-shadow: none;
+  }
+
+  .calendario-grande .dia-hoje .dia-numero {
+    background: var(--texto);
+    color: var(--fundo);
+  }
+
+  /* O dia escolhido ganha só o contorno, para as cores não sumirem. */
+  .calendario-grande .dia[aria-pressed='true'] {
+    color: var(--texto);
+  }
+
+  .calendario-grande .dia-marcado {
+    border: 2px solid var(--texto);
+    background: transparent;
+  }
+
+  .calendario-grande .dia-pontos {
+    display: none;
+  }
+
+  .calendario-grande .dia-titulos {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+
+  .dia-titulos > span {
+    overflow: hidden;
+    padding: 1px 6px;
+    border-radius: 6px;
+    color: #0a0a0a;
+    font-size: 12px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dia-titulos small {
+    color: var(--suave);
+    font-size: 11px;
   }
 
   .calendario-grade {
@@ -2734,9 +2896,25 @@ body:has(dialog[open]) {
     grid-auto-rows: 42px;
   }
 
+  /* A coluna do dia é estreita: o texto volta para a segunda linha. */
   .agenda-dia .item {
-    grid-template-columns: 56px 16px minmax(0, 200px) minmax(0, 1fr) auto;
-    column-gap: 12px;
+    grid-template-columns: 56px 16px minmax(0, 1fr) auto;
+    column-gap: 10px;
+  }
+
+  .agenda-dia .item-texto {
+    display: none;
+  }
+
+  .agenda-dia .item-passo .item-texto {
+    display: block;
+    grid-row: 2;
+    grid-column: 3 / -1;
+    white-space: normal;
+  }
+
+  .agenda-dia .item-valor {
+    grid-column: 4;
   }
 
   .conta-grade {

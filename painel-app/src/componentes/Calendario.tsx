@@ -4,20 +4,38 @@ import { useId, useState } from 'react'
 import { celulasDoMes, hoje, nomeDoMes, porExtenso, somarMeses } from '../lib/formatos'
 import { deslize, MOLA_DIA } from '../lib/movimento'
 
+export interface Marca {
+  cor: string
+  texto: string
+}
+
 interface Props {
   selecionado: string | null
   aoEscolher: (dia: string) => void
-  /** Um ponto por item do dia. O texto é a classe do ponto. */
-  marcas?: Map<string, string[]>
+  /** O que há em cada dia: um ponto por item e, no calendário grande, o título. */
+  marcas?: Map<string, Marca[]>
+  /** No computador, mostra os títulos dentro de cada dia. */
+  grande?: boolean
 }
 
-export function Calendario({ selecionado, aoEscolher, marcas }: Props) {
+/** Quantos títulos cabem num dia; o resto vira "+2". */
+const TITULOS = 2
+
+export function Calendario({ selecionado, aoEscolher, marcas, grande }: Props) {
   const grupo = useId()
-  const [{ mes, direcao }, setVista] = useState({ mes: (selecionado ?? hoje()).slice(0, 7), direcao: 0 })
-  const irPara = (novo: string) => setVista({ mes: novo, direcao: novo > mes ? 1 : -1 })
+  const [vista, setVista] = useState({ mes: (selecionado ?? hoje()).slice(0, 7), direcao: 0, dia: selecionado })
+  const { mes, direcao } = vista
+  const irPara = (novo: string, dia = vista.dia) => setVista({ mes: novo, direcao: novo > mes ? 1 : -1, dia })
+
+  // O dia escolhido mudou por fora (o cartão do próximo compromisso): mostra o mês dele.
+  if (selecionado !== vista.dia) {
+    const novo = selecionado?.slice(0, 7) ?? mes
+    if (novo === mes) setVista({ ...vista, dia: selecionado })
+    else irPara(novo, selecionado)
+  }
 
   return (
-    <div className="calendario">
+    <div className={grande ? 'calendario calendario-grande' : 'calendario'}>
       <div className="calendario-topo">
         <strong aria-live="polite">{nomeDoMes(mes)}</strong>
         <button
@@ -59,26 +77,36 @@ export function Calendario({ selecionado, aoEscolher, marcas }: Props) {
             >
               {celulasDoMes(mes).map((dia, i) => {
                 if (!dia) return <span key={i} />
-                const pontos = marcas?.get(dia) ?? []
-                const itens = pontos.length === 1 ? '1 item' : `${pontos.length} itens`
+                const doDia = marcas?.get(dia) ?? []
+                const itens = doDia.length === 1 ? '1 item' : `${doDia.length} itens`
                 return (
                   <button
                     key={dia}
                     type="button"
                     className={dia === hoje() ? 'dia dia-hoje' : 'dia'}
                     aria-pressed={dia === selecionado}
-                    aria-label={pontos.length ? `${porExtenso(dia)}, ${itens}` : porExtenso(dia)}
+                    aria-label={doDia.length ? `${porExtenso(dia)}, ${itens}` : porExtenso(dia)}
                     onClick={() => aoEscolher(dia)}
                   >
                     {dia === selecionado && (
                       <motion.span layoutId={`marcado-${mes}`} className="dia-marcado" transition={MOLA_DIA} />
                     )}
                     <span className="dia-numero">{Number(dia.slice(8))}</span>
-                    {pontos.length > 0 && (
+                    {doDia.length > 0 && (
                       <span className="dia-pontos">
-                        {pontos.slice(0, 3).map((classe, j) => (
-                          <i key={j} className={classe} />
+                        {doDia.slice(0, 3).map((marca, j) => (
+                          <i key={j} style={{ background: marca.cor }} />
                         ))}
+                      </span>
+                    )}
+                    {grande && doDia.length > 0 && (
+                      <span className="dia-titulos" aria-hidden="true">
+                        {doDia.slice(0, TITULOS).map((marca, j) => (
+                          <span key={j} style={{ background: marca.cor }}>
+                            {marca.texto}
+                          </span>
+                        ))}
+                        {doDia.length > TITULOS && <small>+{doDia.length - TITULOS}</small>}
                       </span>
                     )}
                   </button>

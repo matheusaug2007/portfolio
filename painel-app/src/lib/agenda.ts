@@ -11,6 +11,8 @@ export interface Item {
   projeto: string
   texto: string
   valor?: number
+  /** Só nos lembretes. */
+  tipoId?: string | null
 }
 
 /**
@@ -51,6 +53,7 @@ export function montarAgenda(trabalhos: Trabalho[], cobrancas: Cobranca[], lembr
       chave: `l${l.id}`,
       destino: `/calendario?dia=${l.data}`,
       tipo: 'lembrete',
+      tipoId: l.tipo_id,
       data: l.data,
       projeto: l.titulo,
       texto: [l.horario, trabalhos.find((t) => t.id === l.trabalho_id)?.nome].filter(Boolean).join(' · '),

@@ -18,7 +18,7 @@ interface Props {
 }
 
 export function FormularioLembrete({ inicial, aoSalvar, aoApagar }: Props) {
-  const { trabalhos } = useDados()
+  const { trabalhos, tiposLembrete } = useDados()
   const [campos, setCampos] = useState(inicial)
   const mudar = (mudancas: Partial<CamposLembrete>) => setCampos((atual) => ({ ...atual, ...mudancas }))
 
@@ -42,6 +42,23 @@ export function FormularioLembrete({ inicial, aoSalvar, aoApagar }: Props) {
         onChange={(e) => mudar({ titulo: e.target.value })}
         autoFocus
       />
+      <div className="escolhas" role="group" aria-label="Tipo">
+        {tiposLembrete
+          .filter((t) => !t.chave)
+          .map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className="escolha"
+              aria-pressed={campos.tipo_id === t.id}
+              // Tocar de novo tira o tipo.
+              onClick={() => mudar({ tipo_id: campos.tipo_id === t.id ? null : t.id })}
+            >
+              <i className="bolinha" style={{ background: t.cor }} />
+              {t.nome}
+            </button>
+          ))}
+      </div>
       <div className="lembrete-campos">
         <label>
           Horário (opcional)
