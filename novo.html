@@ -36,7 +36,6 @@
 
         <section class="cena abertura" id="abertura">
           <div class="dentro">
-            <p class="lugar">Mandaguari, PR <span id="relogio"></span></p>
             <h1 class="nome" id="nome" aria-label="Matheus Augusto"><span aria-hidden="true"><b>M</b><b>A</b><b>T</b><b>H</b><b>E</b><b>U</b><b>S</b><i class="sol-lugar" id="solLugar"></i></span></h1>
             <p class="desce" aria-hidden="true">desce <span>↓</span></p>
           </div>
@@ -78,7 +77,7 @@
             </div>
             <div class="aparelho">
               <div class="janela"><div class="barra"><i></i><i></i><i></i></div>
-                <div class="tela"><img src="imagens/novo/sites-seguros.webp" width="1200" height="2221" alt="Página Sites Seguros com exemplos de endereços falsos e verdadeiros" decoding="async"></div></div>
+                <div class="tela"><picture><source media="(max-width: 820px), (max-aspect-ratio: 1/1)" srcset="imagens/novo/sites-seguros-celular.webp" width="520" height="3200"><img src="imagens/novo/sites-seguros.webp" width="1200" height="2221" alt="Página Sites Seguros com exemplos de endereços falsos e verdadeiros" decoding="async"></picture></div></div>
             </div>
           </div>
         </section>
@@ -93,7 +92,7 @@
             <div class="aparelho">
               <div class="aneis" aria-hidden="true"><i></i><i></i><i></i></div>
               <div class="janela"><div class="barra"><i></i><i></i><i></i></div>
-                <div class="tela"><img src="imagens/novo/ore-comigo.webp" width="1200" height="2438" alt="Página Ore Comigo, para enviar pedidos de oração" decoding="async"></div></div>
+                <div class="tela"><picture><source media="(max-width: 820px), (max-aspect-ratio: 1/1)" srcset="imagens/novo/ore-comigo-celular.webp" width="520" height="3200"><img src="imagens/novo/ore-comigo.webp" width="1200" height="2438" alt="Página Ore Comigo, para enviar pedidos de oração" decoding="async"></picture></div></div>
             </div>
           </div>
         </section>
@@ -124,33 +123,28 @@
     </div>
 
     <section class="bora" id="bora">
-      <div class="bora-topo">
-        <div class="bora-boneco" id="boraBoneco" aria-hidden="true"></div>
-        <h2 class="titulo" id="boraTitulo"><span><b>Bora fazer</b></span> <span><b>o seu?</b></span></h2>
-      </div>
+      <h2 class="titulo" id="boraTitulo"><span><b>Bora fazer</b></span> <span><b>o seu?</b></span></h2>
       <!-- mesmo formulário do site: cai no painel como pedido (assets/js/orcamento.js) -->
       <form class="form" id="quoteForm" aria-labelledby="boraTitulo">
-        <div class="tipos" role="group" aria-label="O que você quer">
-          <button type="button" aria-pressed="false" data-pedido="Quero um site">um site</button>
-          <button type="button" aria-pressed="false" data-pedido="Quero uma loja">uma loja</button>
-          <button type="button" aria-pressed="false" data-pedido="Quero um convite">um convite</button>
-          <button type="button" aria-pressed="false" data-pedido="Tenho outra ideia">outra ideia</button>
-        </div>
         <label>Seu nome
           <input type="text" name="nome" autocomplete="name" minlength="2" maxlength="80" required></label>
         <label>WhatsApp ou e-mail
           <input type="text" name="contato" maxlength="120" required></label>
-        <label>Sua ideia
-          <textarea name="pedido" id="pedido" rows="2" minlength="5" maxlength="2000" required></textarea></label>
+        <label class="larga">Sua ideia
+          <textarea name="pedido" id="pedido" rows="3" minlength="5" maxlength="2000" required></textarea></label>
         <!-- armadilha para robôs: pessoas não veem este campo -->
         <input type="text" name="empresa" class="so-leitor" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <div class="enviar">
+        <div class="enviar larga">
           <button type="submit">Enviar ideia</button>
-          <a class="zap" href="https://wa.me/5544999071031?text=Ol%C3%A1%2C%20Matheus!%20Vi%20seu%20portf%C3%B3lio%20e%20quero%20conversar." target="_blank" rel="noopener noreferrer">Falar no WhatsApp</a>
+          <p class="privacidade">Uso seus dados só para responder este pedido. Veja a <a href="privacidade.html">Política de Privacidade</a>.</p>
         </div>
-        <p class="aviso" id="quoteStatus" role="status"></p>
-        <p class="privacidade">Uso seus dados só para responder este pedido. Veja a <a href="privacidade.html">Política de Privacidade</a>.</p>
+        <p class="aviso larga" id="quoteStatus" role="status"></p>
       </form>
+      <!-- o bonequinho fica em pé em cima do botão -->
+      <div class="bora-zap">
+        <div class="bora-boneco" id="boraBoneco" aria-hidden="true"></div>
+        <a class="zap" href="https://wa.me/5544999071031?text=Ol%C3%A1%2C%20Matheus!%20Vi%20seu%20portf%C3%B3lio%20e%20quero%20conversar." target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>Chamar no WhatsApp</a>
+      </div>
       <footer>
         <span>Matheus Augusto, 2026</span>
         <a href="https://github.com/matheusaug2007" target="_blank" rel="noopener noreferrer">GitHub</a>

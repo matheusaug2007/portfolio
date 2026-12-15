@@ -9,24 +9,9 @@
 
   // ═══ Horário: o clima da página ═══
   const HORAS = ['manha', 'tarde', 'entardecer', 'noite'];
-  const relogio = $('relogio');
-  const marcar = () => { relogio.textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
-  marcar();
-  setInterval(marcar, 15000);
   $('mudarHora').addEventListener('click', () => {
     html.dataset.hora = HORAS[(HORAS.indexOf(html.dataset.hora) + 1) % HORAS.length];
   });
-
-  // ═══ Formulário: as opções já começam a frase do pedido (o envio é do orcamento.js) ═══
-  const tipos = [...document.querySelectorAll('.tipos button')];
-  const pedido = $('pedido');
-  tipos.forEach((b) => b.addEventListener('click', () => {
-    tipos.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
-    const antigo = tipos.find((o) => pedido.value.startsWith(o.dataset.pedido));
-    const resto = antigo ? pedido.value.slice(antigo.dataset.pedido.length) : pedido.value && ': ' + pedido.value;
-    pedido.value = b.dataset.pedido + resto;
-  }));
-  $('quoteForm').addEventListener('reset', () => tipos.forEach((b) => b.setAttribute('aria-pressed', 'false')));
 
   if (!html.classList.contains('anima')) return; // versão parada: nada mais a fazer
 
@@ -48,7 +33,10 @@
     { id: 'convite', ini: 6.5, pouso: 1.2, fala: 'abre, abre!' },
     { id: 'eu', ini: 8.1, pouso: 1, fala: 'sou eu, sem desenho.' },
   ];
-  const FIM = 9.2;
+  // no celular cada projeto tem dois tempos (o nome, depois o aparelho), então dura mais
+  const TEMPO = { deitado: [0, .5, 2, 3.5, 5, 6.5, 8.1, 9.2], celular: [0, .5, 2, 4.25, 6.3, 8.35, 10.3, 11.4] };
+  const ATRASO = .65; // quanto o aparelho espera o nome, no celular
+  let FIM = 9.2;
   CENAS.forEach((c) => { c.el = $(c.id); c.dentro = c.el.querySelector('.dentro'); });
   const cena = Object.fromEntries(CENAS.map((c) => [c.id, c]));
   const viagem = $('viagem');
@@ -67,9 +55,9 @@
     f.className = 'fatia';
     f.style.top = (i * 100) / FATIAS + '%';
     f.style.height = 'calc(' + 100 / FATIAS + '% + 1px)';
-    const img = telaSeguros.querySelector('img').cloneNode();
-    img.alt = '';
-    f.append(img);
+    const foto = telaSeguros.querySelector('picture').cloneNode(true);
+    foto.querySelector('img').alt = '';
+    f.append(foto);
     return f;
   });
   telaSeguros.append(...fatias);
@@ -90,7 +78,7 @@
   foto.classList.add('montada');
 
   // ═══ Medidas (refeitas quando a tela ou a fonte muda) ═══
-  let W, H, tela, sol, chao, deitado, retrato;
+  let W, H, tela, sol, peNome, deitado, retrato;
   const alturas = {};
   const regua = document.createElement('div');
   regua.style.cssText = 'position:fixed;top:0;width:0;height:100svh;visibility:hidden';
@@ -101,18 +89,16 @@
     H = window.innerHeight;
     tela = regua.offsetHeight;
     deitado = W > 820 && W > tela;
+    const tempo = TEMPO[deitado ? 'deitado' : 'celular'];
+    CENAS.forEach((c, i) => { c.ini = tempo[i]; });
+    FIM = tempo[7];
     viagem.style.height = 'calc(' + FIM * tela + 'px + 100lvh)';
     const somar = (el) => { let x = 0, y = 0; while (el && el.id !== 'palco') { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; } return { x, y }; };
     const f = somar(foto);
     retrato = { direita: f.x + foto.offsetWidth, pe: f.y + foto.offsetHeight };
     const s = somar($('solLugar')), r = $('solLugar').offsetWidth / 2;
     sol = { x: s.x + r, y: s.y + r, r };
-    // topo das maiúsculas: é onde o bonequinho pisa
-    const est = getComputedStyle($('nome')), lapis = document.createElement('canvas').getContext('2d');
-    lapis.font = est.fontWeight + ' ' + est.fontSize + ' ' + est.fontFamily;
-    const alto = lapis.measureText('H').actualBoundingBoxAscent;
-    const letra = letras[deitado ? 4 : 3];
-    chao = { x: somar(letra).x + letra.offsetWidth / 2, y: sol.y + sol.r - alto };
+    peNome = somar($('nome')).y + $('nome').offsetHeight;
     for (const id of ['seguros', 'ore']) {
       const t = cena[id].el.querySelector('.tela');
       alturas[id] = { tela: t.clientHeight, img: t.querySelector('img').offsetHeight };
@@ -126,8 +112,19 @@
     c.titulos = c.titulos || [...c.el.querySelectorAll('.titulo b')];
     c.sobem = c.sobem || [...c.el.querySelectorAll('.sobe')];
     c.titulos.forEach((b, i) => { const t = sai(faixa(q, a + i * .1, a + .4 + i * .1)); por(b, 'translateY(' + (1 - t) * 115 + '%) rotate(' + (1 - t) * 7 + 'deg)'); });
+    const t0 = c.titulos[0].parentNode.parentNode, nomeGrande = !deitado && c.id !== 'eu';
+    t0.style.transform = '';
+    if (nomeGrande) {
+      const k = vaivem(faixa(q, .72, 1)), [frase, botao] = c.sobem;
+      const p = sai(faixa(q, .3, .55)), bt = sai(faixa(q, 1.05, 1.3));
+      t0.style.transform = 'translateY(' + (1 - k) * 14 + 'svh) scale(' + mix(1, .44, k) + ')';
+      por(frase, 'translateY(' + ((1 - p) * 40 - k * 90) + 'px)', p * (1 - faixa(q, .7, .85)));
+      por(botao, 'translateY(' + (1 - bt) * 110 + 'px)', bt);
+      return;
+    }
     c.sobem.forEach((b, i) => { const t = sai(faixa(q, a + .25 + i * .09, a + .55 + i * .09)); por(b, 'translateY(' + (1 - t) * 40 + 'px)', t); });
   }
+  const aparelho = (q) => (deitado ? q : q - ATRASO);
   const rolarTela = (id, q, a, b, quanto) => -vaivem(faixa(q, a, b)) * Math.min(quanto * alturas[id].tela, alturas[id].img - alturas[id].tela);
 
   const ENTRADAS = { // recorte com que cada cena cobre a anterior
@@ -140,7 +137,7 @@
       }
       return 'polygon(' + p.join(',') + ',100% 100%)';
     },
-    ore: (t) => 'circle(' + sai(t) * 125 + '% at ' + (deitado ? '72% 52%' : '50% 66%') + ')',
+    ore: (t) => 'circle(' + sai(t) * 125 + '% at ' + (deitado ? '72% 52%' : '50% 55%') + ')',
     convite: (t) => { // aba de envelope descendo
       const ponta = sai(faixa(t, 0, .75)) * 135, lado = sai(faixa(t, .2, 1)) * 101;
       return 'polygon(0% 0%,100% 0%,100% ' + lado + '%,50% ' + Math.max(ponta, lado) + '%,0% ' + lado + '%)';
@@ -171,18 +168,28 @@
       });
     },
     senna(q, c) {
-      textos(c, q, .2);
+      textos(c, q, deitado ? .2 : .1);
+      q = aparelho(q);
       const [esq, dir, frente] = c.el.querySelectorAll('.fone');
       const t = sai(faixa(q, .12, .75)), l = mola(faixa(q, .62, 1.1)), gira = faixa(q, .3, 2) * 10 - 5;
+      if (!deitado) { // um celular por vez, passando para o lado
+        const passo = vaivem(faixa(q, .85, 1.05)) + vaivem(faixa(q, 1.25, 1.45));
+        [frente, esq, dir].forEach((f, i) => {
+          const s = i - passo;
+          por(f, 'translateX(' + s * W * .84 + 'px) rotate(' + s * 7 + 'deg)' + (i ? '' : ' translateY(' + (1 - t) * 135 + '%) rotateX(' + (1 - t) * 70 + 'deg)'), Math.abs(s) < 1.2 ? 1 : 0);
+        });
+        return;
+      }
       por(frente, 'translateY(' + (1 - t) * 70 + '%) rotateX(' + (1 - t) * 78 + 'deg) rotateY(' + gira + 'deg) scale(' + mix(.7, 1, t) + ')');
       por(esq, 'translateX(' + -62 * l + '%) rotate(' + -9 * l + 'deg) scale(' + mix(.8, 1, l) + ')', faixa(q, .6, .68));
       por(dir, 'translateX(' + 62 * l + '%) rotate(' + 9 * l + 'deg) scale(' + mix(.8, 1, l) + ')', faixa(q, .6, .68));
     },
     seguros(q, c) {
-      textos(c, q, .2);
+      textos(c, q, deitado ? .2 : .1);
+      q = aparelho(q);
       const t = sai(faixa(q, .1, .5));
-      por(c.el.querySelector('.janela'), 'translateY(' + (1 - t) * 60 + 'svh) rotate(' + (1 - t) * -8 + 'deg)');
-      const y = rolarTela('seguros', q, .95, 1.6, deitado ? 1.15 : .22);
+      por(c.el.querySelector('.janela'), 'translateY(' + (1 - t) * (deitado ? 60 : 95) + 'svh) rotate(' + (1 - t) * -8 + 'deg)');
+      const y = rolarTela('seguros', q, deitado ? .95 : .88, deitado ? 1.6 : 1.38, 1.15);
       fatias.forEach((f, i) => {
         const a = 1 - vaivem(faixa(q, .42 + ((i * 3) % FATIAS) * .035, .78 + ((i * 3) % FATIAS) * .035));
         por(f, 'translateX(' + a * (i % 2 ? 1 : -1) * (22 + ((i * 5) % 4) * 14) + '%)');
@@ -190,16 +197,18 @@
       });
     },
     ore(q, c) {
-      textos(c, q, .2);
+      textos(c, q, deitado ? .2 : .1);
+      q = aparelho(q);
       const t = sai(faixa(q, .15, .8));
       const j = c.el.querySelector('.janela');
       por(j, 'scale(' + mix(.55, 1, t) + ')');
       j.style.clipPath = t < 1 ? 'circle(' + t * 75 + '%)' : 'none';
       c.el.querySelectorAll('.aneis i').forEach((a, i) => { const p = faixa(q, .1 + i * .16, .95 + i * .16); por(a, 'scale(' + mix(.3, 3.4, sai(p)) + ')', p > 0 ? (1 - p) * .55 : 0); });
-      por(c.el.querySelector('.tela img'), 'translateY(' + rolarTela('ore', q, .9, 1.6, 1.25) + 'px)');
+      por(c.el.querySelector('.tela picture'), 'translateY(' + rolarTela('ore', q, deitado ? .9 : .85, deitado ? 1.6 : 1.38, 1.1) + 'px)');
     },
     convite(q, c) {
-      textos(c, q, .25);
+      textos(c, q, deitado ? .25 : .1);
+      q = aparelho(q);
       const f = c.el.querySelector('.fone'), t = faixa(q, .12, .85);
       f.style.transformOrigin = '50% -30%'; // balança como pendurado
       por(f, 'translateY(' + (1 - sai(faixa(q, .1, .5))) * -105 + 'svh) rotate(' + Math.sin(t * 11) * (1 - t) * 16 + 'deg)');
@@ -242,18 +251,19 @@
   function lugar(T, rolado) {
     if (rolado > FIM * tela + tela * .3) { // no contato ele fica preso ao lugar dele na página
       const r = vaga.getBoundingClientRect();
-      return { id: 'bora', x: deitado ? r.left + r.width * .4 : r.left + r.height * .34, y: r.bottom, h: r.height, preso: true };
+      return { id: 'bora', x: r.left + r.width / 2, y: r.bottom + 2, h: r.height, preso: true };
     }
-    if (T < .16) return { id: 'abertura', x: chao.x, y: chao.y + 3, h: Math.min(chao.y - (deitado ? 84 : 150), tela * .58) };
     const c = CENAS.filter((k) => T >= k.ini + (k.ini > 1 ? .22 : 0)).pop();
     const subir = c.id === 'eu' ? Math.max(0, rolado - FIM * tela) : 0;
     const base = tela * .985 - subir;
-    if (c.id === 'abertura') return { id: 'abertura', x: W * .55, y: base + tela * .1, h: tela * .4 };
+    if (c.id === 'abertura') return { id: 'abertura', x: W * (deitado ? .865 : .71), y: base, h: Math.min(base - peNome - 22, tela * .5) }; // embaixo do nome, à direita
     if (c.id === 'frase') return { id: 'frase', x: W * (deitado ? .85 : .8), y: base, h: tela * (deitado ? .6 : .27) };
     const esquerda = c.id === 'seguros' || c.id === 'convite';
     if (deitado) return { id: c.id, x: W * (esquerda ? .075 : .925), y: base, h: tela * .36 };
     if (c.id === 'eu') return { id: 'eu', x: (W + retrato.direita) / 2, y: retrato.pe - subir, h: Math.min(tela * .25, (W - retrato.direita) * 1.6) }; // ao lado da foto
-    return { id: c.id, x: W * (esquerda ? .14 : .86), y: base, h: tela * .2 };
+    // no celular ele aparece com o nome e desce quando o aparelho chega
+    const h = tela * .3;
+    return { id: c.id, x: W * (esquerda ? .24 : .76), y: T - c.ini > .7 ? tela + h * 1.1 : base, h };
   }
 
   function falar(texto, ficar) {
@@ -285,6 +295,7 @@
     b.pronto = true;
     const passo = Math.min(1, Math.abs(a.x - b.x) / (W * .12));
     const pulo = Math.abs(Math.sin(agora / 105)) * passo * b.h * .13;
+    boneco.style.setProperty('--sombra', 1 - passo);
     const larg = (b.h * figura.naturalWidth) / (figura.naturalHeight || 1);
     const y = b.y - pulo - (1 - mola(faixa(entrada, .55, 1))) * tela * .9;
     const tomba = Math.max(-14, Math.min(14, b.vx * 16));
@@ -299,7 +310,7 @@
   // ═══ Relógio do desenho: roda só enquanto algo se mexe ═══
   let entrada = 0, inicio = 0, T = 0, ultimo = 0, rodando = false;
   function quadro(agora) {
-    const dt = Math.min(.05, (agora - ultimo) / 1000 || .016);
+    const dt = Math.min(.05, Math.max(.001, (agora - ultimo) / 1000)); // o primeiro quadro pode vir "antes" do agora
     ultimo = agora;
     const rolado = window.scrollY, alvo = Math.min(FIM, rolado / tela);
     T = Math.abs(alvo - T) < .0006 ? alvo : mix(T, alvo, 1 - Math.exp(-dt * 9));
@@ -327,7 +338,7 @@
   document.querySelectorAll('.menu a').forEach((a) => a.addEventListener('click', (e) => {
     const c = cena[a.hash.slice(1)];
     e.preventDefault();
-    const topo = c ? (c.ini + (c.pouso || 0)) * tela : $('bora').offsetTop;
+    const topo = c ? (c.ini + (c.pouso || 0) + (deitado || c.id === 'eu' ? 0 : .25)) * tela : $('bora').offsetTop;
     window.scrollTo({ top: topo, behavior: 'smooth' });
   }));
 
