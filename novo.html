@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Matheus Augusto | Desenvolvedor Web</title>
+  <!-- página de teste do novo portfólio: fora do Google até virar a principal -->
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Transformo seu negócio numa experiência na internet.">
+  <link rel="icon" type="image/webp" href="imagens/favicon/favicon-64.webp">
+  <link rel="preload" as="image" href="imagens/novo/bonequinho.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap">
+  <link rel="stylesheet" href="assets/css/novo.css">
+  <script src="assets/js/novo-antes.js"></script>
+</head>
+
+<body>
+  <header class="menu">
+    <a class="menu-marca" href="#abertura" aria-label="Voltar ao início">M<i></i></a>
+    <nav aria-label="Menu">
+      <a href="#senna">Projetos</a>
+      <a href="#eu">Eu</a>
+      <a href="#bora">Bora fazer</a>
+    </nav>
+    <button type="button" class="menu-hora" id="mudarHora" aria-label="Mudar o horário do dia" title="Mudar o horário do dia"><i></i></button>
+  </header>
+
+  <main>
+    <!-- A viagem: um palco preso na tela; a rolagem passa as cenas (assets/js/novo.js).
+         Sem animação, cada cena é um bloco comum, um embaixo do outro. -->
+    <div class="viagem" id="viagem">
+      <div class="palco" id="palco">
+
+        <section class="cena abertura" id="abertura">
+          <div class="dentro">
+            <p class="lugar">Mandaguari, PR <span id="relogio"></span></p>
+            <h1 class="nome" id="nome" aria-label="Matheus Augusto"><span aria-hidden="true"><b>M</b><b>A</b><b>T</b><b>H</b><b>E</b><b>U</b><b>S</b><i class="sol-lugar" id="solLugar"></i></span></h1>
+            <p class="desce" aria-hidden="true">desce <span>↓</span></p>
+          </div>
+        </section>
+
+        <!-- o fundo desta cena é o próprio sol: começa como o ponto final do nome -->
+        <section class="cena frase" id="frase">
+          <div class="dentro">
+            <h2 class="frase-texto" aria-label="Transformo seu negócio numa experiência na internet.">
+              <span class="linha" aria-hidden="true"><b>Transformo</b></span>
+              <span class="linha" aria-hidden="true"><b>seu</b> <b>negócio</b> <b class="quebra">numa</b></span>
+              <span class="linha" aria-hidden="true"><b class="onda" id="onda">experiência</b></span>
+              <span class="linha" aria-hidden="true"><b>na</b> <b>internet.</b></span>
+            </h2>
+          </div>
+        </section>
+
+        <section class="cena projeto" id="senna">
+          <div class="dentro">
+            <div class="texto">
+              <h2 class="titulo"><span><b>Senna</b></span> <span><b>Tech</b></span></h2>
+              <p class="sobe">Um capacete que cuida de quem pilota.</p>
+              <a class="abrir sobe" href="https://sennatechh.netlify.app" target="_blank" rel="noopener noreferrer">Abrir Senna Tech</a>
+            </div>
+            <div class="aparelho tres">
+              <div class="fone lado esq"><img src="imagens/novo/senna-visor.webp" width="520" height="1067" alt="Visor do capacete mostrando o trânsito" decoding="async"></div>
+              <div class="fone lado dir"><img src="imagens/novo/senna-perfil.webp" width="520" height="1067" alt="Perfil do piloto com viagens e estatísticas" decoding="async"></div>
+              <div class="fone frente"><img src="imagens/novo/senna-painel.webp" width="520" height="1067" alt="Painel com pulso, oxigênio, temperatura e atenção do piloto" decoding="async"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="cena projeto inv" id="seguros">
+          <div class="dentro">
+            <div class="texto">
+              <h2 class="titulo"><span><b>Sites</b></span> <span><b>Seguros</b></span></h2>
+              <p class="sobe">Aprenda a ver o golpe antes do clique.</p>
+              <a class="abrir sobe" href="https://identificacaodesitesseguros.netlify.app/" target="_blank" rel="noopener noreferrer">Abrir Sites Seguros</a>
+            </div>
+            <div class="aparelho">
+              <div class="janela"><div class="barra"><i></i><i></i><i></i></div>
+                <div class="tela"><img src="imagens/novo/sites-seguros.webp" width="1200" height="2221" alt="Página Sites Seguros com exemplos de endereços falsos e verdadeiros" decoding="async"></div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="cena projeto" id="ore">
+          <div class="dentro">
+            <div class="texto">
+              <h2 class="titulo"><span><b>Ore</b></span> <span><b>Comigo</b></span></h2>
+              <p class="sobe">Você pede, a igreja inteira ora junto.</p>
+              <a class="abrir sobe" href="https://pedidosorecomigo.vercel.app/?tenant=wavemandaguari" target="_blank" rel="noopener noreferrer">Abrir Ore Comigo</a>
+            </div>
+            <div class="aparelho">
+              <div class="aneis" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="janela"><div class="barra"><i></i><i></i><i></i></div>
+                <div class="tela"><img src="imagens/novo/ore-comigo.webp" width="1200" height="2438" alt="Página Ore Comigo, para enviar pedidos de oração" decoding="async"></div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="cena projeto inv" id="convite">
+          <div class="dentro">
+            <div class="texto">
+              <h2 class="titulo"><span><b>Convite</b></span> <span><b>Digital</b></span></h2>
+              <p class="sobe">O convidado abre, confirma e escolhe o presente.</p>
+              <a class="abrir sobe" href="https://convite-demo.netlify.app/" target="_blank" rel="noopener noreferrer">Abrir Convite Digital</a>
+            </div>
+            <div class="aparelho">
+              <div class="fone frente"><img src="imagens/novo/convite-fechado.webp" width="520" height="1067" alt="Convite de 15 anos num envelope lacrado" decoding="async"><img class="extra" src="imagens/novo/convite-abrindo.webp" width="520" height="1067" alt="" decoding="async"><img class="extra" src="imagens/novo/convite-aberto.webp" width="520" height="1067" alt="" decoding="async"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="cena eu" id="eu">
+          <div class="dentro">
+            <div class="foto" id="foto"><img src="imagens/fotos_pessoais/matheus_bigode-640.webp" width="640" height="813" alt="Matheus Augusto" decoding="async"></div>
+            <div class="texto">
+              <h2 class="titulo"><span><b>Prazer,</b></span> <span><b>Matheus.</b></span></h2>
+              <p class="sobe">Faço site que a pessoa sente, não só lê.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section class="bora" id="bora">
+      <div class="bora-topo">
+        <div class="bora-boneco" id="boraBoneco" aria-hidden="true"></div>
+        <h2 class="titulo" id="boraTitulo"><span><b>Bora fazer</b></span> <span><b>o seu?</b></span></h2>
+      </div>
+      <!-- mesmo formulário do site: cai no painel como pedido (assets/js/orcamento.js) -->
+      <form class="form" id="quoteForm" aria-labelledby="boraTitulo">
+        <div class="tipos" role="group" aria-label="O que você quer">
+          <button type="button" aria-pressed="false" data-pedido="Quero um site">um site</button>
+          <button type="button" aria-pressed="false" data-pedido="Quero uma loja">uma loja</button>
+          <button type="button" aria-pressed="false" data-pedido="Quero um convite">um convite</button>
+          <button type="button" aria-pressed="false" data-pedido="Tenho outra ideia">outra ideia</button>
+        </div>
+        <label>Seu nome
+          <input type="text" name="nome" autocomplete="name" minlength="2" maxlength="80" required></label>
+        <label>WhatsApp ou e-mail
+          <input type="text" name="contato" maxlength="120" required></label>
+        <label>Sua ideia
+          <textarea name="pedido" id="pedido" rows="2" minlength="5" maxlength="2000" required></textarea></label>
+        <!-- armadilha para robôs: pessoas não veem este campo -->
+        <input type="text" name="empresa" class="so-leitor" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div class="enviar">
+          <button type="submit">Enviar ideia</button>
+          <a class="zap" href="https://wa.me/5544999071031?text=Ol%C3%A1%2C%20Matheus!%20Vi%20seu%20portf%C3%B3lio%20e%20quero%20conversar." target="_blank" rel="noopener noreferrer">Falar no WhatsApp</a>
+        </div>
+        <p class="aviso" id="quoteStatus" role="status"></p>
+        <p class="privacidade">Uso seus dados só para responder este pedido. Veja a <a href="privacidade.html">Política de Privacidade</a>.</p>
+      </form>
+      <footer>
+        <span>Matheus Augusto, 2026</span>
+        <a href="https://github.com/matheusaug2007" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://www.linkedin.com/in/matheus-augusto-lopes-201a08351" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <a href="termos.html">Termos</a>
+      </footer>
+    </section>
+  </main>
+
+  <div class="boneco" id="boneco" aria-hidden="true"><img src="imagens/novo/bonequinho.webp" alt=""></div>
+  <div class="fala" id="fala" aria-hidden="true"></div>
+
+  <script src="assets/js/supabase-config.js" defer></script>
+  <script src="assets/js/orcamento.js" defer></script>
+  <script src="assets/js/novo.js" defer></script>
+</body>
+
+</html>
