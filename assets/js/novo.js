@@ -31,12 +31,13 @@
     { id: 'gestao', ini: 3.5, pouso: 1.05, fala: 'tudo no lugar!' },
     { id: 'ore', ini: 5, pouso: 1.05, fala: 'feito pra minha igreja.' },
     { id: 'convite', ini: 6.5, pouso: 1.2, fala: 'abre, abre!' },
-    { id: 'eu', ini: 8.1, pouso: 1, fala: 'sou eu, sem desenho.' },
+    { id: 'jogo', ini: 8.1, pouso: 1.05, fala: 'monta aí, eu publico!' },
+    { id: 'eu', ini: 9.7, pouso: 1, fala: 'sou eu, sem desenho.' },
   ];
   // no celular cada projeto tem dois tempos (o nome, depois o aparelho), então dura mais
-  const TEMPO = { deitado: [0, .5, 2, 3.5, 5, 6.5, 8.1, 9.2], celular: [0, .5, 2, 4.25, 6.3, 8.35, 10.3, 11.4] };
+  const TEMPO = { deitado: [0, .5, 2, 3.5, 5, 6.5, 8.1, 9.7, 10.8], celular: [0, .5, 2, 4.25, 6.3, 8.35, 10.3, 12.25, 13.35] };
   const ATRASO = .65; // quanto o aparelho espera o nome, no celular
-  let FIM = 9.2;
+  let FIM = 10.8;
   CENAS.forEach((c) => { c.el = $(c.id); c.dentro = c.el.querySelector('.dentro'); });
   const cena = Object.fromEntries(CENAS.map((c) => [c.id, c]));
   const viagem = $('viagem');
@@ -91,7 +92,7 @@
     deitado = W > 820 && W > tela;
     const tempo = TEMPO[deitado ? 'deitado' : 'celular'];
     CENAS.forEach((c, i) => { c.ini = tempo[i]; });
-    FIM = tempo[7];
+    FIM = tempo[CENAS.length];
     viagem.style.height = 'calc(' + FIM * tela + 'px + 100lvh)';
     const somar = (el) => { let x = 0, y = 0; while (el && el.id !== 'palco') { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; } return { x, y }; };
     const f = somar(foto);
@@ -142,13 +143,14 @@
       const ponta = sai(faixa(t, 0, .75)) * 135, lado = sai(faixa(t, .2, 1)) * 101;
       return 'polygon(0% 0%,100% 0%,100% ' + lado + '%,50% ' + Math.max(ponta, lado) + '%,0% ' + lado + '%)';
     },
+    jogo: (t) => 'circle(' + sai(t) * 125 + '% at ' + (deitado ? '30% 58%' : '50% 60%') + ')',
     eu: (t) => 'circle(' + sai(t) * 130 + '% at 50% 104%)', // o sol nasce de novo
   };
 
   const DESENHO = {
     abertura(T) {
       letras.forEach((b, i) => {
-        const e = mola(faixa(entrada, i * .06, .5 + i * .06));
+        const e = mola(faixa(entrada, i * .03, .5 + i * .03));
         const c = Math.pow(faixa(T, .06 + ((i * 3) % 7) * .035, .75), 2);
         por(b, 'translateY(' + ((1 - e) * 60 + c * 95) + 'svh) rotate(' + ((1 - e) * (i % 2 ? 24 : -24) + c * (i % 2 ? 48 : -38)) + 'deg)');
       });
@@ -215,6 +217,12 @@
       const [abrindo, aberto] = f.querySelectorAll('.extra');
       abrindo.style.opacity = faixa(q, .72, .82);
       aberto.style.opacity = faixa(q, 1, 1.12);
+    },
+    jogo(q, c) {
+      textos(c, q, deitado ? .2 : .1);
+      q = aparelho(q);
+      const t = sai(faixa(q, .12, .6));
+      por(c.el.querySelector('.janela'), 'translateY(' + (1 - t) * 70 + 'svh) rotate(' + (1 - t) * 6 + 'deg)');
     },
     eu(q, c) {
       textos(c, q, .5);
@@ -369,6 +377,13 @@
     o.disconnect();
     bora.forEach((el, i) => { el.style.transition = 'transform .8s cubic-bezier(.2,1.3,.4,1) ' + i * .12 + 's'; el.style.transform = 'none'; });
   }, { threshold: .3 }).observe($('boraTitulo'));
+
+  // ═══ Monte o seu site: o bonequinho comemora quando o site vai ao ar ═══
+  window.addEventListener('site:publicado', () => {
+    falar('no ar! ficou top.', false);
+    boneco.classList.add('pula');
+    setTimeout(() => boneco.classList.remove('pula'), 2500);
+  });
 
   // ═══ Pedido enviado: festa ═══
   new MutationObserver(() => {

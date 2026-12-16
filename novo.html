@@ -25,6 +25,7 @@
       <a href="#eu">Eu</a>
       <a href="#bora">Bora fazer</a>
     </nav>
+    <a class="menu-jogo" href="#jogo" aria-label="Monte o seu site" title="Monte o seu site"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13.6" y="13.6" width="7" height="7" rx="2" transform="rotate(12 17 17)"/></svg></a>
     <button type="button" class="menu-hora" id="mudarHora" aria-label="Mudar o horário do dia" title="Mudar o horário do dia"><i></i></button>
   </header>
 
@@ -36,7 +37,7 @@
 
         <section class="cena abertura" id="abertura">
           <div class="dentro">
-            <h1 class="nome" id="nome" aria-label="Matheus Augusto"><span aria-hidden="true"><b>M</b><b>A</b><b>T</b><b>H</b><b>E</b><b>U</b><b>S</b><i class="sol-lugar" id="solLugar"></i></span></h1>
+            <h1 class="nome" id="nome" aria-label="Matheus Augusto"><span aria-hidden="true"><span class="linha"><b>M</b><b>A</b><b>T</b><b>H</b><b>E</b><b>U</b><b>S</b></span><span class="linha"><b>A</b><b>U</b><b>G</b><b>U</b><b>S</b><b>T</b><b>O</b><i class="sol-lugar" id="solLugar"></i></span></span></h1>
             <p class="desce" aria-hidden="true">desce <span>↓</span></p>
           </div>
         </section>
@@ -111,6 +112,31 @@
           </div>
         </section>
 
+        <!-- Monte o seu site: o visitante monta um site de mentira e o pedido vai pronto para o formulário (assets/js/novo-monte.js) -->
+        <section class="cena projeto inv" id="jogo">
+          <div class="dentro">
+            <div class="texto">
+              <h2 class="titulo"><span><b>Monte</b></span> <span><b>o seu.</b></span></h2>
+              <p class="sobe">Escolha o negócio, toque nos blocos e publique.</p>
+              <button type="button" class="abrir sobe" id="monteQuero">Quero um assim</button>
+            </div>
+            <div class="aparelho">
+              <div class="janela"><div class="barra"><i></i><i></i><i></i></div>
+                <div class="tela monte" id="monte">
+                  <div class="monte-controles">
+                    <div class="monte-passo" id="montePasso" aria-live="polite"></div>
+                    <div class="monte-opcoes" id="monteOpcoes"></div>
+                    <div class="monte-rodape"><button type="button" class="monte-voltar" id="monteVoltar">Voltar</button><button type="button" class="monte-seguir" id="monteSeguir">Seguir</button></div>
+                  </div>
+                  <div class="monte-fone" id="monteFone" aria-label="Prévia do site montado" role="img">
+                    <div class="monte-url" id="monteUrl">seusite.com.br</div>
+                    <div class="monte-site" id="monteSite"></div>
+                  </div>
+                </div>
+              </div></div>
+          </div>
+        </section>
+
         <section class="cena eu" id="eu">
           <div class="dentro">
             <div class="foto" id="foto"><img src="imagens/fotos_pessoais/matheus_bigode-640.webp" width="640" height="813" alt="Matheus Augusto" decoding="async"></div>
@@ -160,6 +186,7 @@
 
   <script src="assets/js/supabase-config.js" defer></script>
   <script src="assets/js/orcamento.js" defer></script>
+  <script src="assets/js/novo-monte.js" defer></script>
   <script src="assets/js/novo.js" defer></script>
 </body>
 
