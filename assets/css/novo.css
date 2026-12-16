@@ -74,8 +74,10 @@ b { font-weight: inherit; }
 .texto p { margin: 3.4svh 0 2.6svh; max-width: 19em; font-size: clamp(1.15rem, 1.75vw, 1.7rem); line-height: 1.28; text-wrap: balance; }
 .abrir { display: inline-flex; align-items: center; min-height: 50px; padding: 0 24px; border-radius: 99px; background: var(--letra); color: var(--fundo); font-weight: 700; text-decoration: none; }
 .abrir:hover { text-decoration: underline; text-underline-offset: 4px; }
+/* no lugar do botão, quando o projeto não tem link */
+.selo { display: inline-block; padding-top: 12px; border-top: 2px solid currentColor; font-size: 1rem; font-weight: 600; }
 #senna { --fundo: #c3c8fa; --letra: #13183a; }
-#seguros { --fundo: #15104a; --letra: #f3f1ff; }
+#gestao { --fundo: #15104a; --letra: #f3f1ff; }
 #ore { --fundo: #12a150; --letra: #04190c; }
 #convite { --fundo: #f5d8c6; --letra: #4a1d2c; }
 
@@ -178,6 +180,7 @@ b { font-weight: inherit; }
   .anima .projeto p { position: absolute; left: var(--lado); right: var(--lado); top: calc(80px + 14svh + 45vw); margin: 0; font-size: 1.4rem; }
   .anima .projeto .abrir { position: absolute; left: var(--lado); right: var(--lado); bottom: 3.5svh; max-width: 420px; min-height: 54px; margin: 0 auto; justify-content: center; font-size: 1.15rem; }
   .anima .projeto .aparelho { position: absolute; left: 0; right: 0; top: calc(80px + 18vw + 18px); bottom: calc(3.5svh + 54px + 20px); height: auto; }
+  .anima .projeto .selo { position: absolute; left: var(--lado); right: var(--lado); bottom: 3.5svh; width: max-content; max-width: calc(100% - 2 * var(--lado)); margin: 0 auto; text-align: center; }
   .anima .tres .lado { display: block; height: 100%; }
   .anima .aneis i { width: 70vw; margin: -35vw; }
   .eu .dentro { grid-template-columns: 1fr; align-content: center; gap: 3svh; padding-top: 76px; }

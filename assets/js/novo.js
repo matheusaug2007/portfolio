@@ -28,7 +28,7 @@
     { id: 'abertura', ini: 0, fala: 'oi! desce aí.' },
     { id: 'frase', ini: .5, fala: '' },
     { id: 'senna', ini: 2, pouso: 1.15, fala: 'esse nasceu na faculdade!' },
-    { id: 'seguros', ini: 3.5, pouso: 1.05, fala: 'opa, tá torto…' },
+    { id: 'gestao', ini: 3.5, pouso: 1.05, fala: 'tudo no lugar!' },
     { id: 'ore', ini: 5, pouso: 1.05, fala: 'feito pra minha igreja.' },
     { id: 'convite', ini: 6.5, pouso: 1.2, fala: 'abre, abre!' },
     { id: 'eu', ini: 8.1, pouso: 1, fala: 'sou eu, sem desenho.' },
@@ -47,21 +47,21 @@
   onda.replaceChildren(...[...onda.textContent].map((l) => Object.assign(document.createElement('span'), { textContent: l })));
   const ondaLetras = [...onda.children];
 
-  // Sites Seguros: a tela vira fatias desalinhadas
+  // Gestão Wave: a tela vira fatias desalinhadas
   const FATIAS = 7;
-  const telaSeguros = document.querySelector('#seguros .tela');
+  const telaGestao = document.querySelector('#gestao .tela');
   const fatias = Array.from({ length: FATIAS }, (_, i) => {
     const f = document.createElement('div');
     f.className = 'fatia';
     f.style.top = (i * 100) / FATIAS + '%';
     f.style.height = 'calc(' + 100 / FATIAS + '% + 1px)';
-    const foto = telaSeguros.querySelector('picture').cloneNode(true);
+    const foto = telaGestao.querySelector('picture').cloneNode(true);
     foto.querySelector('img').alt = '';
     f.append(foto);
     return f;
   });
-  telaSeguros.append(...fatias);
-  telaSeguros.classList.add('fatiada');
+  telaGestao.append(...fatias);
+  telaGestao.classList.add('fatiada');
 
   // Eu: a foto em 12 peças
   const foto = $('foto');
@@ -99,7 +99,7 @@
     const s = somar($('solLugar')), r = $('solLugar').offsetWidth / 2;
     sol = { x: s.x + r, y: s.y + r, r };
     peNome = somar($('nome')).y + $('nome').offsetHeight;
-    for (const id of ['seguros', 'ore']) {
+    for (const id of ['gestao', 'ore']) {
       const t = cena[id].el.querySelector('.tela');
       alturas[id] = { tela: t.clientHeight, img: t.querySelector('img').offsetHeight };
     }
@@ -129,7 +129,7 @@
 
   const ENTRADAS = { // recorte com que cada cena cobre a anterior
     senna: (t) => 'circle(' + sai(t) * 125 + '% at ' + (deitado ? '74% 100%' : '50% 100%') + ')',
-    seguros: (t) => { // persianas subindo
+    gestao: (t) => { // persianas subindo
       const n = 6, p = ['0% 100%'];
       for (let i = 0; i < n; i++) {
         const y = 100 - sai(faixa(t, i * .09, .55 + i * .09)) * 100;
@@ -184,16 +184,16 @@
       por(esq, 'translateX(' + -62 * l + '%) rotate(' + -9 * l + 'deg) scale(' + mix(.8, 1, l) + ')', faixa(q, .6, .68));
       por(dir, 'translateX(' + 62 * l + '%) rotate(' + 9 * l + 'deg) scale(' + mix(.8, 1, l) + ')', faixa(q, .6, .68));
     },
-    seguros(q, c) {
+    gestao(q, c) {
       textos(c, q, deitado ? .2 : .1);
       q = aparelho(q);
       const t = sai(faixa(q, .1, .5));
       por(c.el.querySelector('.janela'), 'translateY(' + (1 - t) * (deitado ? 60 : 95) + 'svh) rotate(' + (1 - t) * -8 + 'deg)');
-      const y = rolarTela('seguros', q, deitado ? .95 : .88, deitado ? 1.6 : 1.38, 1.15);
+      const y = rolarTela('gestao', q, deitado ? .95 : .88, deitado ? 1.6 : 1.38, 1.15);
       fatias.forEach((f, i) => {
         const a = 1 - vaivem(faixa(q, .42 + ((i * 3) % FATIAS) * .035, .78 + ((i * 3) % FATIAS) * .035));
         por(f, 'translateX(' + a * (i % 2 ? 1 : -1) * (22 + ((i * 5) % 4) * 14) + '%)');
-        f.firstChild.style.transform = 'translateY(' + (y - (i * alturas.seguros.tela) / FATIAS) + 'px)';
+        f.firstChild.style.transform = 'translateY(' + (y - (i * alturas.gestao.tela) / FATIAS) + 'px)';
       });
     },
     ore(q, c) {
@@ -276,7 +276,7 @@
     const base = tela * .985 - subir;
     if (c.id === 'abertura') return { id: 'abertura', x: W * (deitado ? .865 : .71), y: base, h: Math.min(base - peNome - 22, tela * .5) }; // embaixo do nome, à direita
     if (c.id === 'frase') return { id: 'frase', x: W * (deitado ? .85 : .8), y: base, h: tela * (deitado ? .6 : .27) };
-    const esquerda = c.id === 'seguros' || c.id === 'convite';
+    const esquerda = c.id === 'gestao' || c.id === 'convite';
     if (deitado) return { id: c.id, x: W * (esquerda ? .075 : .925), y: base, h: tela * .36 };
     if (c.id === 'eu') return { id: 'eu', x: (W + retrato.direita) / 2, y: retrato.pe - subir, h: Math.min(tela * .25, (W - retrato.direita) * 1.6) }; // ao lado da foto
     // no celular ele aparece com o nome e desce quando o aparelho chega
