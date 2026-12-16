@@ -248,6 +248,24 @@
   const b = { x: 0, y: 0, h: 0, vx: 0, pronto: false };
   let atual = null, calar = 0;
 
+  // Roupas: cenas em que ele se troca (nome do arquivo em imagens/novo/). Nas outras, a do dia a dia.
+  const ROUPAS = { convite: 'bonequinho-festa' };
+  Object.values(ROUPAS).forEach((n) => { new Image().src = 'imagens/novo/' + n + '.webp'; });
+  figura.addEventListener('load', () => acordar());
+  let roupa = 'bonequinho', passoTroca = 0, fimTroca = 0;
+  function vestir(nome) {
+    if (nome === roupa) return;
+    roupa = nome;
+    clearTimeout(passoTroca);
+    clearTimeout(fimTroca);
+    boneco.classList.remove('troca');
+    passoTroca = setTimeout(() => { // espera ele chegar, gira e troca no meio do giro
+      boneco.classList.add('troca');
+      passoTroca = setTimeout(() => { figura.src = 'imagens/novo/' + roupa + '.webp'; }, 250);
+      fimTroca = setTimeout(() => boneco.classList.remove('troca'), 500);
+    }, 300);
+  }
+
   function lugar(T, rolado) {
     if (rolado > FIM * tela + tela * .3) { // no contato ele fica preso ao lugar dele na página
       const r = vaga.getBoundingClientRect();
@@ -282,6 +300,7 @@
     const a = lugar(T, rolado);
     if (a.id !== atual) {
       atual = a.id;
+      vestir(ROUPAS[a.id] || 'bonequinho');
       falar(a.id === 'bora' ? 'conta pra mim!' : cena[a.id].fala, a.id === 'abertura' || a.id === 'bora');
       b.desde = agora;
     }

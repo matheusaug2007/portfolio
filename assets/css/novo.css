@@ -144,6 +144,8 @@ b { font-weight: inherit; }
 .boneco::before { content: ''; position: absolute; left: 14%; right: 8%; bottom: -11px; height: 34px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .34), transparent); opacity: var(--sombra, 1); }
 .boneco img { position: relative; height: 100%; width: auto; max-width: none; transform-origin: 50% 100%; animation: respira 3.2s ease-in-out infinite; }
 @keyframes respira { 50% { transform: scale(1.012, .985); } }
+.boneco.troca img { animation: troca .5s ease-in-out; }
+@keyframes troca { 50% { transform: translateY(-16%) scale(0, 1.08); } }
 .boneco.pula img { animation: pula .6s cubic-bezier(.3, 0, .4, 1) 4; }
 @keyframes pula { 0%, 100% { transform: scale(1.06, .92); } 45% { transform: translateY(-18%) scale(.97, 1.04) rotate(-4deg); } }
 .anima .fala { display: block; position: fixed; z-index: 11; left: 0; top: 0; width: max-content; max-width: 190px; padding: 9px 15px; border-radius: 18px; background: #fffdf7; color: #1a1712; font-weight: 600; font-size: 1.05rem; line-height: 1.2; pointer-events: none; opacity: 0; transition: opacity .2s; }
