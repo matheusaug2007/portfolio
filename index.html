@@ -2,8 +2,8 @@
 <html lang="pt-BR">
 
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description"
     content="Matheus Augusto, desenvolvedor web freelancer (HTML, CSS, JavaScript, PHP e SQL). Sites rápidos e sob medida. Veja projetos e peça seu orçamento." />
   <meta name="author" content="Matheus Augusto" />
@@ -77,490 +77,191 @@
     ]
   }
   </script>
-
-  <!-- Favicon (64×64; o original 450×450 tinha 76 KB) -->
-  <link rel="icon" type="image/webp" sizes="64x64" href="imagens/favicon/favicon-64.webp" />
-
-  <!-- Google Fonts: Space Grotesk (títulos), Inter (texto), JetBrains Mono (detalhes) -->
+  <link rel="icon" type="image/webp" href="imagens/favicon/favicon-64.webp">
+  <link rel="preload" as="image" href="imagens/novo/bonequinho.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- Fontes fora do caminho crítico: carregam sem bloquear a primeira pintura
-       (display=swap já troca a fonte de fallback quando chegam). -->
-  <link rel="preload" as="style" data-async-css
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
-  <noscript>
-    <link rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
-  </noscript>
-
-  <!-- Font Awesome para ícones: assíncrono, pois os ícones ficam abaixo da
-       primeira tela (contato/projetos) e não devem bloquear a renderização. -->
-  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-  <link rel="preload" as="style" data-async-css
-    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <noscript>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-  </noscript>
-
-  <!-- Aplica o CSS assíncrono acima (data-async-css). Script externo porque a
-       CSP do site não permite handlers inline — script-src 'self'. -->
-  <script src="assets/js/async-css.js" defer></script>
-
-  <!-- Estilos Externos -->
-  <link rel="stylesheet" href="assets/css/style.css" />
-  <!-- Sentry (monitoramento de erros): config primeiro, depois o loader.
-       defer nos dois: executam na ordem, após o parse, sem bloquear a pintura. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap">
+  <link rel="stylesheet" href="assets/css/novo.css">
+  <script src="assets/js/novo-antes.js"></script>
+  <!-- Sentry (monitoramento de erros): config primeiro, depois o loader -->
   <script src="assets/js/sentry.js" defer></script>
   <script src="https://js.sentry-cdn.com/5e2a5845bce4380eb0045273fb2ee73e.min.js" crossorigin="anonymous" defer></script>
-  <!-- Umami e Cloudflare (visitas): carregados por assets/js/content.js, para não contar a prévia do painel -->
 </head>
 
 <body>
-  <!-- Aplica o tema salvo antes do primeiro paint (padrão: claro) -->
-  <script src="assets/js/theme-init.js"></script>
-
-  <!-- Scroll Progress Bar -->
-  <div class="scroll-progress" id="scrollProgress"></div>
-
-  <!-- Cursor Personalizado -->
-  <div class="cursor" id="customCursor"></div>
-  <div class="cursor-ring" id="customCursorRing"></div>
-
-  <!-- Gota de metal líquido (three.js desenha aqui). Fica fixa na tela: começa atrás do nome,
-       acompanha o scroll encolhendo e pousa como o ponto final da frase da seção seguinte. -->
-  <div class="hero-orb" id="heroOrb" aria-hidden="true"><canvas id="orbCanvas"></canvas></div>
-
-  <!-- ─── HEADER / NAV ─── -->
-  <header id="header">
-    <div class="nav-container">
-      <a href="#home" class="logo">Matheus<span>.</span>dev</a>
-
-      <!-- Navegação Principal -->
-      <nav>
-        <ul class="nav-links" id="navLinks">
-          <li><a href="#home" data-content="nav_home">Início</a></li>
-          <li data-section="about"><a href="#about" data-content="nav_about">Sobre</a></li>
-          <!--<li><a href="#construcao">Processo</a></li>-->
-          <li data-section="projects"><a href="#projects" data-content="nav_projects">Projetos</a></li>
-          <li data-section="contact"><a href="#contact" data-content="nav_contact">Contato</a></li>
-        </ul>
-      </nav>
-
-      <div class="header-actions">
-        <!-- Alternador de Tema Minimalista -->
-        <button class="theme-toggle" id="themeToggleBtn" aria-label="Alternar Tema">
-          <!-- Moon Icon (Lucide-style SVG) -->
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="moon-icon">
-            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-          </svg>
-          <!-- Sun Icon (Lucide-style SVG) -->
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="sun-icon">
-            <circle cx="12" cy="12" r="4"></circle>
-            <path d="M12 2v2"></path>
-            <path d="M12 20v2"></path>
-            <path d="m4.93 4.93 1.41 1.41"></path>
-            <path d="m17.66 17.66 1.41 1.41"></path>
-            <path d="M2 12h2"></path>
-            <path d="M20 12h2"></path>
-            <path d="m6.34 17.66-1.41 1.41"></path>
-            <path d="m19.07 4.93-1.41 1.41"></path>
-          </svg>
-        </button>
-
-        <!-- Botão Hambúguer (Mobile) -->
-        <button class="menu-toggle" id="menuToggle" aria-label="Abrir Menu">
-          <span></span>
-          <span></span>
-          <span></span>
-        </button>
-      </div>
-    </div>
+  <header class="menu">
+    <a class="menu-marca" href="#abertura" aria-label="Voltar ao início">M<i></i></a>
+    <nav aria-label="Menu">
+      <a href="#senna">Projetos</a>
+      <a href="#eu">Eu</a>
+      <a href="#bora">Bora fazer</a>
+    </nav>
+    <a class="menu-jogo" href="#jogo" aria-label="Monte o seu site" title="Monte o seu site"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13.6" y="13.6" width="7" height="7" rx="2" transform="rotate(12 17 17)"/></svg></a>
+    <button type="button" class="menu-hora" id="mudarHora" aria-label="Mudar o horário do dia" title="Mudar o horário do dia"><i></i></button>
   </header>
 
   <main>
-    <!-- ─── HERO SECTION ─── -->
-    <!-- Primeira tela: só o nome, em duas linhas escalonadas, e uma seta para rolar. A gota 3D
-         (fixa, no <body>) fica atrás das letras: o texto passa sempre na frente. -->
-    <section class="hero" id="home">
-      <div class="hero-inner">
-        <div class="hero-stage" id="heroStage">
-          <p class="hero-greet" data-content="hero_greet">Olá, eu sou o</p>
-          <h1 class="hero-name" aria-label="Matheus Augusto">
-            <span class="hn-line" aria-hidden="true"><span class="hn-word"><span class="hn-ch">M</span><span class="hn-ch">A</span><span class="hn-ch">T</span><span class="hn-ch">H</span><span class="hn-ch">E</span><span class="hn-ch">U</span><span class="hn-ch">S</span></span> <span class="hn-word"><span class="hn-ch">A</span><span class="hn-ch">U</span><span class="hn-ch">G</span><span class="hn-ch">U</span><span class="hn-ch">S</span><span class="hn-ch">T</span><span class="hn-ch">O</span></span></span>
-          </h1>
+    <!-- A viagem: um palco preso na tela; a rolagem passa as cenas (assets/js/novo.js).
+         Sem animação, cada cena é um bloco comum, um embaixo do outro. -->
+    <div class="viagem" id="viagem">
+      <div class="palco" id="palco">
 
-          <!-- marca onde a gota fica em repouso (o script mede esta caixa) -->
-          <span class="orb-home" id="orbHome" aria-hidden="true"></span>
-        </div>
-      </div>
+        <section class="cena abertura" id="abertura">
+          <div class="dentro">
+            <h1 class="nome" id="nome" aria-label="Matheus Augusto"><span aria-hidden="true"><span class="linha"><b>M</b><b>A</b><b>T</b><b>H</b><b>E</b><b>U</b><b>S</b></span><span class="linha"><b>A</b><b>U</b><b>G</b><b>U</b><b>S</b><b>T</b><b>O</b><i class="sol-lugar" id="solLugar"></i></span></span></h1>
+            <p class="desce" aria-hidden="true">desce <span>↓</span></p>
+          </div>
+        </section>
 
-      <a href="#intro" class="hero-scroll" aria-label="Rolar para baixo">
-        <svg viewBox="0 0 24 56" aria-hidden="true" focusable="false">
-          <path d="M12 2v48M3 41l9 10 9-10" />
-        </svg>
-      </a>
-    </section>
+        <!-- o fundo desta cena é o próprio sol: começa como o ponto final do nome -->
+        <section class="cena frase" id="frase">
+          <div class="dentro">
+            <h2 class="frase-texto" aria-label="Transformo seu negócio numa experiência na internet.">
+              <span class="linha" aria-hidden="true"><b>Transformo</b></span>
+              <span class="linha" aria-hidden="true"><b>seu</b> <b>negócio</b> <b class="quebra">numa</b></span>
+              <span class="linha" aria-hidden="true"><b class="onda" id="onda">experiência</b></span>
+              <span class="linha" aria-hidden="true"><b>na</b> <b>internet.</b></span>
+            </h2>
+          </div>
+        </section>
 
-    <!-- ─── ABERTURA: ponte entre o nome e o Sobre. A gota pousa no ponto final. ─── -->
-    <section class="intro" id="intro">
-      <h2 class="intro-text">
-        <span class="il"><span data-content="intro_line1">E eu vim</span></span>
-        <span class="il"><span data-content="intro_line2">te mostrar</span></span>
-        <span class="il"><span><span data-content="intro_line3">um pouco de mim</span><i class="orb-anchor" id="orbAnchor" aria-hidden="true"></i></span></span>
-      </h2>
-    </section>
-
-
-    <!-- ─── SOBRE MIM (Com Moldura de Foto) ─── -->
-    <section class="about" id="about" data-section="about">
-      <div class="container-large">
-        <div class="about-grid">
-          <!-- Coluna da Foto com Moldura Minimalista -->
-          <div class="about-photo-container reveal">
-            <div class="about-photo-frame scroll-reveal-photo" id="photoReveal">
-              <img src="imagens/fotos_pessoais/matheus_bigode-640.webp"
-                srcset="imagens/fotos_pessoais/matheus_bigode-420.webp 420w, imagens/fotos_pessoais/matheus_bigode-640.webp 640w, imagens/fotos_pessoais/matheus_bigode-800.webp 800w"
-                sizes="(max-width: 768px) 210px, (max-width: 992px) 320px, 400px"
-                alt="Foto de Matheus Augusto, desenvolvedor web" width="960" height="1280" loading="lazy"
-                decoding="async" class="about-photo" />
-              <div class="about-photo-glow"></div>
-              <div class="photo-reveal-mask" id="photoRevealMask"></div>
+        <section class="cena projeto" id="senna">
+          <div class="dentro">
+            <div class="texto">
+              <h2 class="titulo"><span><b>Senna</b></span> <span><b>Tech</b></span></h2>
+              <p class="sobe">Um capacete que cuida de quem pilota.</p>
+              <a class="abrir sobe" href="https://sennatechh.netlify.app" target="_blank" rel="noopener noreferrer">Abrir Senna Tech</a>
+            </div>
+            <div class="aparelho tres">
+              <div class="fone lado esq"><img src="imagens/novo/senna-visor.webp" width="520" height="1067" alt="Visor do capacete mostrando o trânsito" decoding="async"></div>
+              <div class="fone lado dir"><img src="imagens/novo/senna-perfil.webp" width="520" height="1067" alt="Perfil do piloto com viagens e estatísticas" decoding="async"></div>
+              <div class="fone frente"><img src="imagens/novo/senna-painel.webp" width="520" height="1067" alt="Painel com pulso, oxigênio, temperatura e atenção do piloto" decoding="async"></div>
             </div>
           </div>
+        </section>
 
-          <!-- Coluna dos textos -->
-          <div class="about-text reveal">
-            <span class="section-label" data-content="about_label">Sobre mim</span>
-            <h2 data-content="about_title">Quem é o Matheus?</h2>
-            <p data-content="about_p1">Olá! Sou o Matheus Augusto, estudante de Análise e Desenvolvimento de Sistemas na
-              Unicesumar e
-              desenvolvedor web freelancer. Minha missão é traduzir as necessidades do seu negócio em interfaces
-              bonitas, rápidas e que transmitam profissionalismo.</p>
-            <p data-content="about_p2">Trabalho focando na experiência do usuário, confiabilidade, usabilidade e uma
-              navegação fenomenal. Cada
-              projeto é único e desenvolvido de acordo com as necessidades do cliente, garantindo que ele tenha um site
-              que atenda às suas expectativas.</p>
-            <button type="button" class="about-more" id="aboutMore" aria-expanded="false"><span
-                data-content="about_more">Ler mais</span> <i class="fas fa-chevron-down"
-                aria-hidden="true"></i></button>
-
-            <div class="about-facts" data-section="about_facts">
-              <div class="fact">
-                <span class="fact-label" data-content="about_fact1_label">Formação</span>
-                <span class="fact-value" data-content="about_fact1_value">ADS · Unicesumar</span>
-              </div>
-              <div class="fact">
-                <span class="fact-label" data-content="about_fact2_label">Atuação</span>
-                <span class="fact-value" data-content="about_fact2_value">Dev Web Freelancer</span>
-              </div>
+        <section class="cena projeto inv" id="gestao">
+          <div class="dentro">
+            <div class="texto">
+              <h2 class="titulo"><span><b>Gestão</b></span> <span><b>Wave</b></span></h2>
+              <p class="sobe">Para ninguém passar despercebido.</p>
+              <!-- sistema interno da igreja: sem link de propósito. Os dados das imagens são inventados e borrados -->
+              <span class="selo sobe">Sistema interno, feito em equipe</span>
             </div>
-
-            <div data-section="about_skills">
-              <h3 class="skills-title" data-content="about_skills_title">// tecnologias principais</h3>
-              <div class="skills-flex stagger-container" id="skillsContainer">
-                <span class="skill-badge stagger-item">HTML5</span>
-                <span class="skill-badge stagger-item">CSS3</span>
-                <span class="skill-badge stagger-item">JavaScript</span>
-                <span class="skill-badge stagger-item">PHP</span>
-                <span class="skill-badge stagger-item">SQL</span>
-              </div>
+            <div class="aparelho">
+              <div class="janela"><div class="barra"><i></i><i></i><i></i></div>
+                <div class="tela"><picture><source media="(max-width: 820px), (max-aspect-ratio: 1/1)" srcset="imagens/novo/gestao-wave-celular.webp" width="520" height="2009"><img src="imagens/novo/gestao-wave.webp" width="1200" height="2085" alt="Sistema Gestão Wave: aniversariantes, mapa e lista das células, com os dados pessoais borrados" decoding="async"></picture></div></div>
             </div>
           </div>
-        </div>
-      </div>
-    </section>
+        </section>
 
-    <!-- Faixa de tecnologias (conteúdo duplicado para o loop ficar contínuo) -->
-    <div class="marquee" aria-hidden="true" data-section="marquee">
-      <div class="marquee-track">
-        <span class="marquee-item">HTML5</span><span class="marquee-item">CSS3</span><span
-          class="marquee-item">JavaScript</span><span class="marquee-item">PHP</span><span
-          class="marquee-item">SQL</span><span class="marquee-item">Supabase</span><span
-          class="marquee-item">Responsivo</span><span class="marquee-item">Performance</span>
-        <span class="marquee-item">HTML5</span><span class="marquee-item">CSS3</span><span
-          class="marquee-item">JavaScript</span><span class="marquee-item">PHP</span><span
-          class="marquee-item">SQL</span><span class="marquee-item">Supabase</span><span
-          class="marquee-item">Responsivo</span><span class="marquee-item">Performance</span>
+        <section class="cena projeto" id="ore">
+          <div class="dentro">
+            <div class="texto">
+              <h2 class="titulo"><span><b>Ore</b></span> <span><b>Comigo</b></span></h2>
+              <p class="sobe">Você pede, a igreja inteira ora junto.</p>
+              <a class="abrir sobe" href="https://pedidosorecomigo.vercel.app/?tenant=wavemandaguari" target="_blank" rel="noopener noreferrer">Abrir Ore Comigo</a>
+            </div>
+            <div class="aparelho">
+              <div class="aneis" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="janela"><div class="barra"><i></i><i></i><i></i></div>
+                <div class="tela"><picture><source media="(max-width: 820px), (max-aspect-ratio: 1/1)" srcset="imagens/novo/ore-comigo-celular.webp" width="520" height="3200"><img src="imagens/novo/ore-comigo.webp" width="1200" height="2438" alt="Página Ore Comigo, para enviar pedidos de oração" decoding="async"></picture></div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="cena projeto inv" id="convite">
+          <div class="dentro">
+            <div class="texto">
+              <h2 class="titulo"><span><b>Convite</b></span> <span><b>Digital</b></span></h2>
+              <p class="sobe">O convidado abre, confirma e escolhe o presente.</p>
+              <a class="abrir sobe" href="https://convite-demo.netlify.app/" target="_blank" rel="noopener noreferrer">Abrir Convite Digital</a>
+            </div>
+            <div class="aparelho">
+              <div class="fone frente"><img src="imagens/novo/convite-fechado.webp" width="520" height="1067" alt="Convite de 15 anos num envelope lacrado" decoding="async"><img class="extra" src="imagens/novo/convite-abrindo.webp" width="520" height="1067" alt="" decoding="async"><img class="extra" src="imagens/novo/convite-aberto.webp" width="520" height="1067" alt="" decoding="async"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Monte o seu site: o visitante monta um site de mentira e o pedido vai pronto para o formulário (assets/js/novo-monte.js) -->
+        <section class="cena projeto inv" id="jogo">
+          <div class="dentro">
+            <div class="texto">
+              <h2 class="titulo"><span><b>Monte</b></span> <span><b>o seu.</b></span></h2>
+              <p class="sobe">Escolha o negócio, toque nos blocos e publique.</p>
+              <button type="button" class="abrir sobe" id="monteQuero">Quero um assim</button>
+            </div>
+            <div class="aparelho">
+              <div class="janela"><div class="barra"><i></i><i></i><i></i></div>
+                <div class="tela monte" id="monte">
+                  <div class="monte-controles">
+                    <div class="monte-passo" id="montePasso" aria-live="polite"></div>
+                    <div class="monte-opcoes" id="monteOpcoes"></div>
+                    <div class="monte-rodape"><button type="button" class="monte-voltar" id="monteVoltar">Voltar</button><button type="button" class="monte-seguir" id="monteSeguir">Seguir</button></div>
+                  </div>
+                  <div class="monte-fone" id="monteFone" aria-label="Prévia do site montado" role="img">
+                    <div class="monte-url" id="monteUrl">seusite.com.br</div>
+                    <div class="monte-site" id="monteSite"></div>
+                  </div>
+                </div>
+              </div></div>
+          </div>
+        </section>
+
+        <section class="cena eu" id="eu">
+          <div class="dentro">
+            <div class="foto" id="foto"><img src="imagens/fotos_pessoais/matheus_bigode-640.webp" width="640" height="813" alt="Matheus Augusto" decoding="async"></div>
+            <div class="texto">
+              <h2 class="titulo"><span><b>Prazer,</b></span> <span><b>Matheus.</b></span></h2>
+              <p class="sobe">Faço site que a pessoa sente, não só lê.</p>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
 
-    <!-- ─── SEÇÃO CONSTRUÇÃO (Como Trabalho) ─── 
-    <section class="construction-section" id="construcao">
-      <div class="container-large">
-        <div class="construction-grid">
-          <div class="construction-text reveal">
-            <span class="section-label">Como Trabalho</span>
-            <h2>Seu projeto construído passo a passo</h2>
-            <p>Integro design refinado com código limpo de forma fluida para criar o melhor resultado para o seu
-              negócio.</p>
-
-            <ul class="construction-steps">
-              <li class="const-step-item">
-                <div class="const-step-num">1</div>
-                <div class="const-step-info">
-                  <h4>Estrutura Limpa (Header)</h4>
-                  <p>Início com o posicionamento semântico de marcas e menus responsivos.</p>
-                </div>
-              </li>
-              <li class="const-step-item">
-                <div class="const-step-num">2</div>
-                <div class="const-step-info">
-                  <h4>Destaque Visual (Hero)</h4>
-                  <p>Adição de banner, textos persuasivos de alta legibilidade e botões de conversão.</p>
-                </div>
-              </li>
-              <li class="const-step-item">
-                <div class="const-step-num">3</div>
-                <div class="const-step-info">
-                  <h4>Componentização (Cards)</h4>
-                  <p>Organização de serviços e conteúdos em grades limpas e legíveis.</p>
-                </div>
-              </li>
-            </ul>
-          </div>
+    <section class="bora" id="bora">
+      <h2 class="titulo" id="boraTitulo"><span><b>Bora fazer</b></span> <span><b>o seu?</b></span></h2>
+      <!-- mesmo formulário do site: cai no painel como pedido (assets/js/orcamento.js) -->
+      <form class="form" id="quoteForm" aria-labelledby="boraTitulo">
+        <label>Seu nome
+          <input type="text" name="nome" autocomplete="name" minlength="2" maxlength="80" required></label>
+        <label>WhatsApp ou e-mail
+          <input type="text" name="contato" maxlength="120" required></label>
+        <label class="larga">Sua ideia
+          <textarea name="pedido" id="pedido" rows="3" minlength="5" maxlength="2000" required></textarea></label>
+        <!-- armadilha para robôs: pessoas não veem este campo -->
+        <input type="text" name="empresa" class="so-leitor" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div class="enviar larga">
+          <button type="submit">Enviar ideia</button>
+          <p class="privacidade">Uso seus dados só para responder este pedido. Veja a <a href="privacidade.html">Política de Privacidade</a>.</p>
         </div>
+        <p class="aviso larga" id="quoteStatus" role="status"></p>
+      </form>
+      <!-- o bonequinho fica em pé em cima do botão -->
+      <div class="bora-zap">
+        <div class="bora-boneco" id="boraBoneco" aria-hidden="true"></div>
+        <a class="zap" href="https://wa.me/5544999071031?text=Ol%C3%A1%2C%20Matheus!%20Vi%20seu%20portf%C3%B3lio%20e%20quero%20conversar." target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>Chamar no WhatsApp</a>
       </div>
-    </section> -->
-
-    <!-- ─── MANIFESTO (palavras acendem ao rolar) ─── -->
-    <section class="manifesto" id="manifesto" data-section="manifesto"
-      aria-label="Eu transformo ideias em sites rápidos, bonitos e feitos sob medida para o seu negócio crescer.">
-      <div class="manifesto-stage">
-        <p class="manifesto-text" id="manifestoText" aria-hidden="true" data-content="manifesto_text" data-rich="b.hl">
-          Eu transformo ideias em sites <b class="hl">rápidos,</b> <b class="hl">bonitos</b> e feitos sob medida para o
-          seu <b class="hl">negócio</b> crescer.</p>
-        <div class="manifesto-meter" aria-hidden="true"><i id="manifestoMeter"></i></div>
-      </div>
-    </section>
-
-    <!-- ─── SEÇÃO PROJETOS (vitrine: o dispositivo fica fixo, o projeto muda ao rolar) ─── -->
-    <section class="projects showcase" id="projects" data-section="projects">
-      <div class="container-large">
-        <div class="section-header reveal">
-          <span class="section-label" data-content="projects_label">Portfólio</span>
-          <h2 class="section-title" data-content="projects_title">Projetos Recentes</h2>
-        </div>
-      </div>
-
-      <div class="showcase-track" id="showcaseTrack">
-        <div class="showcase-stage" id="showcaseStage">
-          <div class="sc-glow" aria-hidden="true"></div>
-
-          <div class="sc-main">
-            <div class="sc-device">
-              <div class="sc-bar"><i></i><i></i><i></i><span class="sc-url" id="scUrl"></span></div>
-              <div class="sc-screen" id="scScreen">
-
-                <!-- Projeto 1 -->
-                <div class="sc-shot" data-url="https://sennatechh.netlify.app">
-                  <img src="imagens/projetos/foto-sennatech-640.webp"
-                    srcset="imagens/projetos/foto-sennatech-320.webp 320w, imagens/projetos/foto-sennatech-640.webp 640w, imagens/projetos/foto-sennatech-828.webp 828w"
-                    sizes="(max-width: 768px) 1px, (max-width: 1288px) 57vw, 745px"
-                    alt="Prévia do site do projeto Senna Tech" width="1048" height="579" class="sc-poster"
-                    loading="lazy" decoding="async">
-                  <iframe class="sc-frame" title="Prévia do site Senna Tech" tabindex="-1" loading="lazy"
-                    data-src="https://sennatechh.netlify.app"></iframe>
-                </div>
-
-                <!-- Projeto 2 -->
-                <div class="sc-shot" data-url="https://identificacaodesitesseguros.netlify.app/">
-                  <img src="imagens/projetos/foto-site-seguro-423.webp"
-                    srcset="imagens/projetos/foto-site-seguro-320.webp 320w, imagens/projetos/foto-site-seguro-423.webp 423w"
-                    sizes="(max-width: 768px) 1px, (max-width: 1288px) 57vw, 745px"
-                    alt="Prévia do site do projeto Sites Seguros" width="423" height="439" class="sc-poster"
-                    loading="lazy" decoding="async">
-                  <iframe class="sc-frame" title="Prévia do site Sites Seguros" tabindex="-1" loading="lazy"
-                    data-src="https://identificacaodesitesseguros.netlify.app/"></iframe>
-                </div>
-
-                <!-- Projeto 3 -->
-                <div class="sc-shot" data-url="https://pedidosorecomigo.vercel.app/?tenant=wavemandaguari">
-                  <img src="imagens/projetos/foto-ore-comigo-405.webp"
-                    srcset="imagens/projetos/foto-ore-comigo-320.webp 320w, imagens/projetos/foto-ore-comigo-405.webp 405w"
-                    sizes="(max-width: 768px) 1px, (max-width: 1288px) 57vw, 745px"
-                    alt="Prévia do site do projeto Ore Comigo" width="405" height="160" class="sc-poster"
-                    loading="lazy" decoding="async">
-                  <iframe class="sc-frame" title="Prévia do site Ore Comigo" tabindex="-1" loading="lazy"
-                    data-src="https://pedidosorecomigo.vercel.app/?tenant=wavemandaguari"></iframe>
-                </div>
-                <!-- Projeto 4 -->
-                <div class="sc-shot" data-url="https://convite-demo.netlify.app/">
-                  <img src="imagens/projetos/foto-convite-digital-640.webp"
-                    srcset="imagens/projetos/foto-convite-digital-320.webp 320w, imagens/projetos/foto-convite-digital-640.webp 640w, imagens/projetos/foto-convite-digital-828.webp 828w"
-                    sizes="(max-width: 768px) 1px, (max-width: 1288px) 57vw, 745px"
-                    alt="Prévia do site do projeto Convite Digital" width="1200" height="675" class="sc-poster"
-                    loading="lazy" decoding="async">
-                  <iframe class="sc-frame" title="Prévia do site Convite Digital" tabindex="-1" loading="lazy"
-                    data-src="https://convite-demo.netlify.app/"></iframe>
-                </div>
-                <a class="sc-open" id="scOpen" href="#projects" target="_blank" rel="noopener noreferrer"
-                  aria-label="Abrir projeto"><span>Abrir projeto <i
-                      class="fas fa-arrow-up-right-from-square"></i></span></a>
-              </div>
-            </div>
-          </div>
-
-          <div class="sc-side">
-            <div class="sc-copy" id="scCopy">
-
-              <article class="sc-text">
-                <h3 class="project-title">Senna Tech</h3>
-                <p class="project-desc">Dashboard dinâmico integrado com biometria e IA para monitoramento de capacetes
-                  inteligentes em tempo real (Projeto Universitário).</p>
-                <a href="https://sennatechh.netlify.app" target="_blank" rel="noopener noreferrer" class="project-link"
-                  aria-label="Acessar projeto Senna Tech">
-                  Acessar projeto <i class="fas fa-arrow-right"></i>
-                </a>
-              </article>
-
-              <article class="sc-text">
-                <h3 class="project-title">Sites Seguros</h3>
-                <p class="project-desc">Website educacional interativo criado para conscientização de usuários sobre
-                  segurança e prevenção de golpes virtuais.</p>
-                <a href="https://identificacaodesitesseguros.netlify.app/" target="_blank" rel="noopener noreferrer"
-                  class="project-link" aria-label="Acessar projeto Sites Seguros">
-                  Acessar projeto <i class="fas fa-arrow-right"></i>
-                </a>
-              </article>
-
-              <article class="sc-text">
-                <h3 class="project-title">Ore Comigo</h3>
-                <p class="project-desc">Desenvolvi uma plataforma para minha igreja local, ela funciona como uma rede
-                  onde uma pessoa pode fazer um pedido de oração, ele cai diretamente num painel para os intercessores
-                  orarem.</p>
-                <a href="https://pedidosorecomigo.vercel.app/?tenant=wavemandaguari" target="_blank"
-                  rel="noopener noreferrer" class="project-link" aria-label="Acessar projeto Ore Comigo">
-                  Acessar projeto <i class="fas fa-arrow-right"></i>
-                </a>
-              </article>
-              <article class="sc-text">
-                <h3 class="project-title">Convite Digital</h3>
-                <p class="project-desc">Convite digital de aniversário onde o convidado confirma ou não presença,
-                  informa acompanhantes e escolhe presentes, com um painel administrativo para o organizador.</p>
-                <a href="https://convite-demo.netlify.app/" target="_blank" rel="noopener noreferrer"
-                  class="project-link" aria-label="Acessar projeto Convite Digital">
-                  Acessar projeto <i class="fas fa-arrow-right"></i>
-                </a>
-              </article>
-            </div>
-            <div class="sc-dots" id="scDots" aria-hidden="true"></div>
-          </div>
-
-          <!-- Painel final -->
-          <div class="sc-end">
-            <h3 data-content="projects_end_title" data-rich="span">E o próximo pode<br>ser <span>o seu.</span></h3>
-            <span class="sc-poke" role="img" aria-label="Dedo apontando para você">🫵</span>
-            <p data-content="projects_end_text">Tem uma ideia ou um negócio que precisa de um site? Vamos conversar.</p>
-            <a href="#contact" class="btn btn-primary" data-section="contact"><span
-                data-content="projects_end_btn">Falar comigo</span> <i class="fas fa-arrow-right"></i></a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ─── SEÇÃO CONTATO ─── -->
-    <section class="contact" id="contact" data-section="contact">
-      <div class="container-large">
-        <div class="contact-wrap-v2 reveal">
-          <span class="section-label" data-content="contact_label">Contato</span>
-          <h2 data-content="contact_title">Vamos construir algo juntos?</h2>
-          <p class="contact-pitch" data-content="contact_pitch">Estou disponível para novos projetos. Se você pensa em
-            ter um site
-            personalizado, bonito e moderno, entre em contato comigo pelo WhatsApp!</p>
-
-          <!-- Botão Principal Destaque de Conversa -->
-          <a data-wa
-            href="https://wa.me/5544999071031?text=Olá,%20Matheus!%20Gostaria%20de%20saber%20mais%20sobre%20seus%20serviços%20de%20desenvolvimento%20de%20sites."
-            target="_blank" rel="noopener noreferrer" class="contact-main-btn">
-            <i class="fab fa-whatsapp"></i> <span data-content="contact_btn">Iniciar conversa no WhatsApp</span>
-          </a>
-
-          <!-- Pedido de orçamento: cai no painel como projeto novo (assets/js/orcamento.js) -->
-          <form class="quote-form" id="quoteForm" aria-labelledby="quoteTitle">
-            <h3 id="quoteTitle">Ou peça um orçamento</h3>
-            <label>Seu nome
-              <input type="text" name="nome" autocomplete="name" minlength="2" maxlength="80" required>
-            </label>
-            <label>WhatsApp ou e-mail
-              <input type="text" name="contato" maxlength="120" required>
-            </label>
-            <label class="quote-wide">O que você precisa?
-              <textarea name="pedido" rows="4" minlength="5" maxlength="2000" required></textarea>
-            </label>
-            <!-- armadilha para robôs: pessoas não veem este campo -->
-            <input type="text" name="empresa" class="sr-only" tabindex="-1" autocomplete="off" aria-hidden="true">
-            <p class="quote-privacy quote-wide">Usamos seus dados só para responder este pedido de orçamento. Veja a <a href="privacidade.html">Política de Privacidade</a>.</p>
-            <button type="submit" class="btn btn-primary quote-wide">Pedir orçamento</button>
-            <p class="quote-status quote-wide" id="quoteStatus" role="status"></p>
-          </form>
-
-          <!-- Grade de Informações e Links Minimalista -->
-          <div class="contact-links-grid-v2">
-            <a data-wa
-              href="https://wa.me/5544999071031?text=Olá,%20Matheus!%20Gostaria%20de%20saber%20mais%20sobre%20seus%20serviços%20de%20desenvolvimento%20de%20sites."
-              target="_blank" rel="noopener noreferrer" class="contact-link-item-v2 magnetic" aria-label="WhatsApp"
-              title="WhatsApp">
-              <i class="fab fa-whatsapp"></i>
-              <span class="sr-only">WhatsApp</span>
-            </a>
-
-            <a data-link="linkedin" href="https://www.linkedin.com/in/matheus-augusto-lopes-201a08351" target="_blank"
-              rel="noopener noreferrer" class="contact-link-item-v2 magnetic" aria-label="LinkedIn" title="LinkedIn">
-              <i class="fab fa-linkedin-in"></i>
-              <span class="sr-only">LinkedIn</span>
-            </a>
-
-            <a data-link="github" href="https://github.com/matheusaug2007" target="_blank" rel="noopener noreferrer"
-              class="contact-link-item-v2 magnetic" aria-label="GitHub" title="GitHub">
-              <i class="fab fa-github"></i>
-              <span class="sr-only">github.com/matheusaug2007</span>
-            </a>
-
-            <a href="#contact" id="emailLink" data-u="matheus.augusto5117" data-d="gmail.com"
-              class="contact-link-item-v2 magnetic" aria-label="Email" title="Email">
-              <i class="far fa-envelope"></i>
-              <span class="sr-only">E-mail</span>
-            </a>
-          </div>
-        </div>
-      </div>
+      <footer>
+        <span>Matheus Augusto, 2026</span>
+        <a href="https://github.com/matheusaug2007" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://www.linkedin.com/in/matheus-augusto-lopes-201a08351" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <a href="termos.html">Termos</a>
+      </footer>
     </section>
   </main>
 
-  <!-- ─── FOOTER ─── -->
-  <footer>
-    <div class="footer-container">
-      <div class="footer-bottom">
-        <a href="#home" class="logo">Matheus<span>.</span>dev</a>
-        <p data-content="footer_tagline">Desenvolvido com foco em performance e design.</p>
-        <p data-content="footer_copy" data-rich="strong">&copy; 2026 <strong>Matheus Augusto</strong>. Todos os direitos
-          reservados.</p>
-      </div>
-      <p class="footer-legal">
-        <span>Matheus Augusto Lopes de Oliveira · Mandaguari/PR</span>
-        <a data-u="matheus.augusto5117" data-d="gmail.com" data-mostrar href="#">matheus.augusto5117 [arroba] gmail.com</a>
-        <a href="privacidade.html">Privacidade</a>
-        <a href="termos.html">Termos</a>
-      </p>
-    </div>
-  </footer>
+  <div class="boneco" id="boneco" aria-hidden="true"><img src="imagens/novo/bonequinho.webp" alt=""></div>
+  <div class="fala" id="fala" aria-hidden="true"></div>
 
-  <!-- Botão Flutuante de WhatsApp -->
-  <a data-wa data-wa-msg="Olá, Matheus! Gostaria de fazer um orçamento."
-    href="https://wa.me/5544999071031?text=Olá,%20Matheus!%20Gostaria%20de%20fazer%20um%20orçamento." target="_blank"
-    rel="noopener noreferrer" class="whatsapp-float" aria-label="Conversar no WhatsApp">
-    <i class="fab fa-whatsapp"></i>
-  </a>
-
-  <!-- Script de Interações e Animações Externo -->
-  <!-- O vendor do Supabase é carregado sob demanda pelo content.js. -->
   <script src="assets/js/supabase-config.js" defer></script>
-  <script src="assets/js/content.js" defer></script>
-  <script src="assets/js/script.js" defer></script>
   <script src="assets/js/orcamento.js" defer></script>
+  <script src="assets/js/novo-monte.js" defer></script>
+  <script src="assets/js/novo.js" defer></script>
+  <script src="assets/js/contadores.js" defer></script>
   <script src="assets/js/visitas.js" defer></script>
-  <script type="module" src="assets/js/orb.js"></script>
-  <!-- Cloudflare Web Analytics: carregado por assets/js/content.js (não conta a prévia do painel) -->
 </body>
 
 </html>

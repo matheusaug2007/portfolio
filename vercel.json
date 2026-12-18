@@ -6,6 +6,16 @@
       "permanent": true
     },
     {
+      "source": "/novo.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/novo",
+      "destination": "/",
+      "permanent": true
+    },
+    {
       "source": "/admin",
       "destination": "/painel/",
       "permanent": false
