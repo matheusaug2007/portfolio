@@ -293,7 +293,8 @@
     const c = CENAS.filter((k, i) => T >= k.ini + (i > 1 ? .22 : 0)).pop() || CENAS[0];
     const subir = c.id === 'eu' ? Math.max(0, rolado - FIM * tela) : 0;
     const base = tela * .985 - subir;
-    if (c.id === 'abertura') return { id: 'abertura', x: W * (deitado ? .865 : .71), y: base, h: Math.min(base - peNome - 22, tela * .5) }; // embaixo do nome, à direita
+    // embaixo do nome, à direita. Medido pela janela inteira (com a barra de rolagem), como o vídeo da abertura
+    if (c.id === 'abertura') return { id: 'abertura', x: window.innerWidth * (deitado ? .865 : .71), y: base, h: Math.min(base - peNome - 22, tela * .5) };
     if (c.id === 'frase') return { id: 'frase', x: W * (deitado ? .85 : .8), y: base, h: tela * (deitado ? .6 : .27) };
     const esquerda = c.id === 'gestao' || c.id === 'convite';
     if (deitado) return { id: c.id, x: W * (esquerda ? .075 : .925), y: base, h: tela * .36 };
@@ -337,7 +338,7 @@
     const larg = (b.h * figura.naturalWidth) / (figura.naturalHeight || 1);
     const y = b.y - pulo;
     const tomba = Math.max(-14, Math.min(14, b.vx * 16));
-    boneco.style.opacity = figura.complete ? emenda : 0; // durante o vídeo ele fica escondido (já está dentro do vídeo)
+    boneco.style.opacity = figura.complete ? reais : 0; // durante o vídeo ele fica escondido (já está dentro do vídeo)
     boneco.style.transform = 'translate(' + b.x + 'px,' + y + 'px) rotate(' + tomba + 'deg) scale(' + b.h / 600 + ') translate(-50%,-100%)';
     const fw = fala.offsetWidth, emCima = a.id === 'eu'; // ao lado da foto, o balão fica sobre a cabeça
     const fx = emCima ? b.x - fw / 2 : b.x > W * .45 ? b.x - larg * .42 - fw : b.x + larg * .42;
@@ -346,49 +347,76 @@
   }
 
   // ═══ Vídeo da abertura: a rolagem passa o vídeo (ele nunca toca sozinho) ═══
+  // Um vídeo por formato de janela: deitada (largura ≥ altura) ou em pé. Só o do formato atual é baixado;
+  // se a janela muda de formato (girar o celular, redimensionar), troca o vídeo e mantém o ponto da rolagem.
   // Sem vídeo (economia de dados, erro ou ainda carregando) ficam as imagens: o pôster passando para o quadro final.
   const filme = $('filme'), dica = filme.querySelector('.filme-dica'), menu = document.querySelector('.menu');
-  const economia = !!(navigator.connection && navigator.connection.saveData);
-  let video = null, reserva = null, querTempo = 0, emenda = -1;
-  function buscar() { // pula para o quadro pedido, sem empilhar pulos enquanto um ainda está acontecendo
+  const VIDEOS = { deitado: 'imagens/novo/abertura', 'em-pe': 'imagens/novo/abertura-celular' };
+  const formatoJanela = () => (window.innerWidth >= window.innerHeight ? 'deitado' : 'em-pe');
+  let video = null, formatoVideo = '', reserva = null, progresso = 0, emenda = -1, reais = 0;
+  let falhou = !!(navigator.connection && navigator.connection.saveData); // economia de dados: só as imagens
+
+  function buscar() { // pula para o quadro do progresso, sem empilhar pulos enquanto um ainda está acontecendo
     if (!video || video.readyState < 1 || !video.duration || video.seeking) return;
-    if (Math.abs(video.currentTime - querTempo) > .04) video.currentTime = querTempo;
+    const alvo = progresso * video.duration; // a duração vem do próprio vídeo
+    if (Math.abs(video.currentTime - alvo) > .04) video.currentTime = alvo;
+    else if (video.readyState >= 2 && !filme.classList.contains('pronto')) { filme.classList.add('pronto'); acordar(); } // só aparece já no quadro certo
   }
-  if (!economia) {
-    video = document.createElement('video');
-    video.muted = video.defaultMuted = video.playsInline = true;
-    video.setAttribute('muted', '');
-    video.setAttribute('playsinline', '');
-    video.setAttribute('aria-hidden', 'true');
-    video.disablePictureInPicture = true;
-    video.preload = 'auto';
-    video.poster = 'imagens/novo/abertura-poster.jpg';
-    video.addEventListener('loadedmetadata', () => {
+
+  function trocarVideo(formato) {
+    if (video) { video.removeAttribute('src'); video.load(); video.remove(); } // para de baixar o do outro formato
+    filme.classList.remove('pronto');
+    formatoVideo = formato;
+    const v = document.createElement('video');
+    v.muted = v.defaultMuted = v.playsInline = true;
+    v.setAttribute('muted', '');
+    v.setAttribute('playsinline', '');
+    v.setAttribute('aria-hidden', 'true');
+    v.disablePictureInPicture = true;
+    v.preload = 'auto';
+    v.poster = VIDEOS[formato] + '-poster.jpg';
+    v.addEventListener('loadedmetadata', () => {
+      if (v !== video) return;
       // o Safari do iPhone só desenha quadros depois de um play: toca e pausa na hora
-      const tocou = video.play();
-      if (tocou) tocou.then(() => { video.pause(); buscar(); }, () => {});
+      const tocou = v.play();
+      if (tocou) tocou.then(() => { v.pause(); buscar(); }, () => {});
       buscar();
     });
-    video.addEventListener('loadeddata', () => { filme.classList.add('pronto'); buscar(); acordar(); });
-    video.addEventListener('seeked', buscar);
-    video.addEventListener('error', () => { filme.classList.remove('pronto'); video.remove(); video = null; acordar(); });
-    video.src = 'imagens/novo/abertura.mp4';
-    filme.prepend(video);
+    v.addEventListener('loadeddata', () => { if (v === video) buscar(); });
+    v.addEventListener('seeked', () => { if (v === video) buscar(); });
+    v.addEventListener('error', () => {
+      if (v !== video) return;
+      filme.classList.remove('pronto');
+      v.remove();
+      video = null;
+      falhou = true;
+      acordar();
+    });
+    v.src = VIDEOS[formato] + '.mp4';
+    video = v;
+    filme.insertBefore(v, dica); // por cima das imagens de reserva, por baixo da dica
   }
 
   function desenharFilme(T) {
-    const p = lim(T / VIDEO), e = faixa(p, EMENDA, 1);
-    if (e !== emenda) { // menu, bonequinho e fala reais só entram na emenda (antes eles estão dentro do vídeo)
+    // e: o vídeo some nos últimos 12%. r: menu, bonequinho e fala reais (que ficam por cima do vídeo) entram
+    // logo antes, ainda com o vídeo inteiro embaixo mostrando as cópias deles no mesmo lugar. Se os dois
+    // ficassem meio transparentes ao mesmo tempo, a soma escureceria no meio da emenda.
+    const p = lim(T / VIDEO), e = faixa(p, EMENDA, 1), r = faixa(p, EMENDA - .015, EMENDA);
+    if (e !== emenda || r !== reais) { // antes da emenda eles ficam invisíveis e sem clique (estão dentro do vídeo)
       emenda = e;
+      reais = r;
       filme.style.visibility = p < 1 ? '' : 'hidden';
       filme.style.opacity = 1 - e;
-      menu.style.opacity = e;
-      menu.style.visibility = e > 0 ? 'visible' : 'hidden';
-      html.style.setProperty('--emenda', e);
+      menu.style.opacity = r;
+      menu.style.visibility = r > 0 ? 'visible' : 'hidden';
+      html.style.setProperty('--emenda', r);
     }
-    if (p >= 1) return;
+    if (p >= 1) return; // passou do vídeo: nada a fazer (nem trocar de formato, que só baixaria à toa)
+    const formato = formatoJanela();
+    if (html.dataset.video !== formato) html.dataset.video = formato; // pôster e quadro final do formato
+    if (!falhou && formato !== formatoVideo) trocarVideo(formato);
     dica.style.opacity = .8 * (1 - faixa(T, .01, .12)); // some assim que a pessoa começa a rolar
-    querTempo = p * ((video && video.duration) || 0);
+    progresso = p;
     buscar();
     const semVideo = !video || !filme.classList.contains('pronto');
     if (semVideo && p > 0 && !reserva) {

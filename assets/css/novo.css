@@ -145,11 +145,16 @@ html.anima { transition: --ceu .8s, --tinta .8s, --acento .8s, --sobre-acento .8
 /* vídeo da abertura: camada por cima das cenas; fundo escuro e o pôster aparecem na hora,
    o vídeo entra quando tem o primeiro quadro. As imagens de reserva ficam por baixo. */
 .filme { display: none; }
-.anima .filme { display: block; position: absolute; inset: 0; z-index: 5; pointer-events: none; background: #000103 url('../../imagens/novo/abertura-poster.jpg') 50% 50% / cover no-repeat; }
+/* largura da janela inteira (100vw), a mesma régua do nome: com a barra de rolagem do Windows o vídeo
+   não encolhe e o nome dele continua em cima do nome real (o palco corta o que passar da barra) */
+.anima .filme { display: block; position: absolute; inset: 0 auto 0 0; width: 100vw; z-index: 5; pointer-events: none; background: #000103 url('../../imagens/novo/abertura-poster.jpg') 50% 50% / cover no-repeat; }
 .filme video, .filme-fim { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
 .filme video { opacity: 0; }
 .filme.pronto video { opacity: 1; }
 .filme-fim { background: url('../../imagens/novo/abertura-final.jpg') 50% 50% / cover no-repeat; opacity: 0; }
+/* janela em pé: vídeo, pôster e quadro final do celular (data-video vem do novo-antes.js e do novo.js) */
+.anima[data-video='em-pe'] .filme { background-image: url('../../imagens/novo/abertura-celular-poster.jpg'); }
+[data-video='em-pe'] .filme-fim { background-image: url('../../imagens/novo/abertura-celular-final.jpg'); }
 .filme-dica { position: absolute; left: 0; right: 0; bottom: 3.4svh; color: #eef4ff; font-weight: 600; text-align: center; opacity: .8; }
 .filme-dica span { display: inline-block; animation: desce 1.5s ease-in-out infinite; }
 
