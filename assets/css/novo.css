@@ -131,6 +131,28 @@ b { font-weight: inherit; }
 .boneco, .fala { display: none; }
 
 /* ══ modo animado ══ */
+/* as cores do clima registradas como cor, para a troca de horário ser um degradê e não um salto */
+@property --ceu { syntax: '<color>'; inherits: true; initial-value: #e3eff6; }
+@property --tinta { syntax: '<color>'; inherits: true; initial-value: #12263a; }
+@property --acento { syntax: '<color>'; inherits: true; initial-value: #1d5fa8; }
+@property --sobre-acento { syntax: '<color>'; inherits: true; initial-value: #fff; }
+@property --sol { syntax: '<color>'; inherits: true; initial-value: #ffb627; }
+@property --sobre-sol { syntax: '<color>'; inherits: true; initial-value: #2b1a02; }
+html.anima { transition: --ceu .8s, --tinta .8s, --acento .8s, --sobre-acento .8s, --sol .8s, --sobre-sol .8s; }
+/* menu e bonequinho só entram no fim do vídeo (o novo.js mostra) */
+.anima .menu { opacity: 0; visibility: hidden; }
+
+/* vídeo da abertura: camada por cima das cenas; fundo escuro e o pôster aparecem na hora,
+   o vídeo entra quando tem o primeiro quadro. As imagens de reserva ficam por baixo. */
+.filme { display: none; }
+.anima .filme { display: block; position: absolute; inset: 0; z-index: 5; pointer-events: none; background: #000103 url('../../imagens/novo/abertura-poster.jpg') 50% 50% / cover no-repeat; }
+.filme video, .filme-fim { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+.filme video { opacity: 0; }
+.filme.pronto video { opacity: 1; }
+.filme-fim { background: url('../../imagens/novo/abertura-final.jpg') 50% 50% / cover no-repeat; opacity: 0; }
+.filme-dica { position: absolute; left: 0; right: 0; bottom: 3.4svh; color: #eef4ff; font-weight: 600; text-align: center; opacity: .8; }
+.filme-dica span { display: inline-block; animation: desce 1.5s ease-in-out infinite; }
+
 .anima .palco { position: sticky; top: 0; height: 100lvh; overflow: hidden; }
 .anima .cena { position: absolute; inset: 0; visibility: hidden; }
 .anima .abertura { visibility: visible; }
@@ -151,7 +173,7 @@ b { font-weight: inherit; }
 .boneco.pula img { animation: pula .6s cubic-bezier(.3, 0, .4, 1) 4; }
 @keyframes pula { 0%, 100% { transform: scale(1.06, .92); } 45% { transform: translateY(-18%) scale(.97, 1.04) rotate(-4deg); } }
 .anima .fala { display: block; position: fixed; z-index: 11; left: 0; top: 0; width: max-content; max-width: 190px; padding: 9px 15px; border-radius: 18px; background: #fffdf7; color: #1a1712; font-weight: 600; font-size: 1.05rem; line-height: 1.2; pointer-events: none; opacity: 0; transition: opacity .2s; }
-.anima .fala.ver { opacity: 1; }
+.anima .fala.ver { opacity: var(--emenda, 1); } /* --emenda: 0 durante o vídeo, 1 depois (novo.js) */
 .confete { position: fixed; z-index: 20; top: -20px; width: 11px; height: 17px; pointer-events: none; }
 
 /* Monte o seu site (cena #jogo; a lógica está em assets/js/novo-monte.js) */
