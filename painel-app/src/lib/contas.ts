@@ -31,8 +31,17 @@ export function proximoVencimento(vencimento: string, dia = partes(vencimento)[2
 /** A conta do mês seguinte de uma que repete, a partir do vencimento (não do dia em que foi paga). */
 export function contaSeguinte(conta: Conta, id: string): Conta {
   const vencimento = proximoVencimento(conta.vencimento, conta.dia_do_vencimento)
-  return { ...conta, id, vencimento, paga_em: null, veio_de: conta.id }
+  const parcela = conta.parcela === null ? null : conta.parcela + 1
+  return { ...conta, id, vencimento, parcela, paga_em: null, veio_de: conta.id }
 }
+
+/** Conta parcelada que está na última parcela: depois dela não nasce outra. */
+export const ultimaParcela = (conta: Conta) =>
+  conta.parcela !== null && conta.parcelas !== null && conta.parcela >= conta.parcelas
+
+/** "3 de 12" para conta parcelada; null para as outras. */
+export const textoDaParcela = (conta: Conta) =>
+  conta.parcela !== null && conta.parcelas !== null ? `${conta.parcela} de ${conta.parcelas}` : null
 
 /** Ao editar: só um vencimento novo muda o dia em que a conta vence nos próximos meses. */
 export function ajustarEdicao(conta: Conta, mudancas: Partial<Omit<Conta, 'id'>>): Partial<Omit<Conta, 'id'>> {
@@ -57,7 +66,7 @@ export function alternar(contas: Conta[], id: string, hoje: string, novoId: stri
   }
 
   const paga = { ...conta, paga_em: hoje }
-  const criada = conta.repete_todo_mes && !seguinte ? contaSeguinte(conta, novoId) : null
+  const criada = conta.repete_todo_mes && !seguinte && !ultimaParcela(conta) ? contaSeguinte(conta, novoId) : null
   const lista = contas.map((c) => (c.id === id ? paga : c))
   return { contas: criada ? [...lista, criada] : lista, criada, apagada: null }
 }
@@ -83,6 +92,15 @@ export function daSemana(contas: Conta[], hoje: string) {
   return { valor: somar(proximas), atrasadas: proximas.filter((c) => c.vencimento < hoje).length }
 }
 
+/** Quanto foi pago em cada categoria, da que mais pesou para a que menos; as sem categoria (null) entram como uma só. */
+function porCategoria(lista: Conta[]) {
+  const totais = new Map<string | null, number>()
+  for (const c of lista) totais.set(c.categoria_id, (totais.get(c.categoria_id) ?? 0) + c.valor)
+  return [...totais]
+    .map(([categoria_id, total]) => ({ categoria_id, total }))
+    .sort((a, b) => b.total - a.total)
+}
+
 /** As contas pagas, por mês do pagamento ("2026-12"), do mais recente para o mais antigo. */
 export function historico(contas: Conta[]) {
   const pagas = contas
@@ -93,7 +111,7 @@ export function historico(contas: Conta[]) {
     const mes = c.paga_em.slice(0, 7)
     meses.set(mes, [...(meses.get(mes) ?? []), c])
   }
-  return [...meses].map(([mes, lista]) => ({ mes, total: somar(lista), contas: lista }))
+  return [...meses].map(([mes, lista]) => ({ mes, total: somar(lista), contas: lista, porCategoria: porCategoria(lista) }))
 }
 
 /**

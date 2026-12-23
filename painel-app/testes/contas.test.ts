@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import type { Acerto, Conta } from '../src/dados/tipos.ts'
-import { alternar, ajustarEdicao, contaSeguinte, contasDepoisDoCarregar, daSemana, ehDuplicata, historico, listaAPagar, proximoVencimento, resumo } from '../src/lib/contas.ts'
+import { alternar, ajustarEdicao, contaSeguinte, contasDepoisDoCarregar, daSemana, ehDuplicata, historico, listaAPagar, proximoVencimento, resumo, textoDaParcela, ultimaParcela } from '../src/lib/contas.ts'
 
 const conta = (campos: Partial<Conta>): Conta => ({
   id: 'c1',
@@ -13,6 +13,9 @@ const conta = (campos: Partial<Conta>): Conta => ({
   paga_em: null,
   veio_de: null,
   dia_do_vencimento: Number((campos.vencimento ?? '2026-12-10').slice(8)),
+  categoria_id: null,
+  parcela: null,
+  parcelas: null,
   ...campos,
 })
 
@@ -24,6 +27,7 @@ const acerto = (campos: Partial<Acerto>): Acerto => ({
   data: null,
   anotacao: '',
   acertado_em: null,
+  telefone: '',
   ...campos,
 })
 
@@ -217,5 +221,65 @@ describe('contasDepoisDoCarregar', () => {
 
   test('com o carregamento falhando, mantém o que a tela já tinha', () => {
     assert.deepEqual(contasDepoisDoCarregar([conta], [], true), [conta])
+  })
+})
+
+describe('parcelas', () => {
+  const parcelada = (parcela: number, parcelas = 12) =>
+    conta({ id: `p${parcela}`, vencimento: '2026-12-10', repete_todo_mes: true, parcela, parcelas, categoria_id: 'cat1' })
+
+  test('a parcela do mês seguinte nasce com a parcela + 1 e a mesma categoria', () => {
+    const seguinte = contaSeguinte(parcelada(3), 'novo')
+    assert.equal(seguinte.parcela, 4)
+    assert.equal(seguinte.parcelas, 12)
+    assert.equal(seguinte.categoria_id, 'cat1')
+  })
+
+  test('conta sem parcelas continua sem parcelas no mês seguinte', () => {
+    const seguinte = contaSeguinte(conta({ repete_todo_mes: true }), 'novo')
+    assert.equal(seguinte.parcela, null)
+    assert.equal(seguinte.parcelas, null)
+  })
+
+  test('pagar a penúltima cria a última', () => {
+    const r = alternar([parcelada(11)], 'p11', '2026-12-10', 'novo')
+    assert.equal(r.criada?.parcela, 12)
+  })
+
+  test('pagar a última parcela não cria a do mês seguinte', () => {
+    const r = alternar([parcelada(12)], 'p12', '2026-12-10', 'novo')
+    assert.equal(r.criada, null)
+    assert.equal(r.contas.length, 1)
+    assert.equal(r.contas[0].paga_em, '2026-12-10')
+  })
+
+  test('ultimaParcela só vale com parcelas e na de número igual ao total', () => {
+    assert.equal(ultimaParcela(parcelada(12)), true)
+    assert.equal(ultimaParcela(parcelada(11)), false)
+    assert.equal(ultimaParcela(conta({ repete_todo_mes: true })), false)
+  })
+
+  test('textoDaParcela: "3 de 12" ou nada', () => {
+    assert.equal(textoDaParcela(parcelada(3)), '3 de 12')
+    assert.equal(textoDaParcela(conta({})), null)
+  })
+})
+
+describe('historico por categoria', () => {
+  test('soma por categoria em cada mês, da maior para a menor, e sem categoria à parte', () => {
+    const lista = [
+      conta({ id: '1', valor: 100, paga_em: '2026-12-05', categoria_id: 'moradia' }),
+      conta({ id: '2', valor: 300, paga_em: '2026-12-06', categoria_id: 'cartao' }),
+      conta({ id: '3', valor: 50, paga_em: '2026-12-07', categoria_id: 'moradia' }),
+      conta({ id: '4', valor: 20, paga_em: '2026-12-08' }),
+      conta({ id: '5', valor: 70, paga_em: '2026-11-30', categoria_id: 'moradia' }),
+    ]
+    const [dezembro, novembro] = historico(lista)
+    assert.deepEqual(dezembro.porCategoria, [
+      { categoria_id: 'cartao', total: 300 },
+      { categoria_id: 'moradia', total: 150 },
+      { categoria_id: null, total: 20 },
+    ])
+    assert.deepEqual(novembro.porCategoria, [{ categoria_id: 'moradia', total: 70 }])
   })
 })
