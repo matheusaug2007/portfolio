@@ -40,6 +40,19 @@
       : contato.value.replace(/^\((\d{0,2})\)? ?(\d*)-?(\d*)/, '$1$2$3');
   });
 
+  // Depois de enviar, quem quiser adiantar a conversa já tem o WhatsApp com a ideia na mensagem.
+  function oferecerWhatsApp(nome, ideia) {
+    if (!window.linkDoZap) return;
+    const corte = ideia.length > 200 ? ideia.slice(0, 200) + '…' : ideia;
+    const texto = 'Olá, Matheus! Sou ' + nome + '. Acabei de enviar um pedido pelo site e queria adiantar a conversa: "' + corte + '"';
+    const link = document.createElement('a');
+    link.href = window.linkDoZap(texto);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'Quer adiantar? Me chama no WhatsApp.';
+    status.append(' ', link);
+  }
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (window.parent !== window) return; // prévia do painel: não envia nada
@@ -66,8 +79,11 @@
         }),
       });
       if (response.ok) {
+        const nome = String(data.get('nome') || '').trim();
+        const ideia = String(data.get('pedido') || '').trim().replace(/\s+/g, ' ');
         form.reset();
         show('Pedido enviado! Respondo em breve.', true);
+        oferecerWhatsApp(nome, ideia);
         if (window.umami) window.umami.track('pedido de orcamento');
         if (window.registrarVisita) window.registrarVisita('orcamento');
       } else {

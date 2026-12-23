@@ -127,6 +127,17 @@ b { font-weight: inherit; }
 .bora footer { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 24px; padding-top: 2svh; font-size: 1rem; }
 .bora footer span { margin-right: auto; }
 
+/* selo "no ar": bolinha verde e quanto o site ficou no ar (vem do painel, pelo selo-no-ar.js) */
+.no-ar { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: .9rem; font-weight: 600; opacity: .85; }
+.no-ar::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #1fbf5b; box-shadow: 0 0 0 3px rgba(31, 191, 91, .22); }
+.bora footer .no-ar { margin: 0; font-size: inherit; font-weight: 400; }
+@media (prefers-reduced-motion: no-preference) {
+  .no-ar::before { animation: no-ar-pulsa 2.4s ease-in-out infinite; }
+}
+@keyframes no-ar-pulsa { 50% { box-shadow: 0 0 0 6px rgba(31, 191, 91, 0); } }
+/* link dentro do aviso do formulário ("me chama no WhatsApp") */
+.aviso a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
 /* bonequinho e fala (só no modo animado ele passeia) */
 .boneco, .fala { display: none; }
 
@@ -452,6 +463,8 @@ button.abrir { border: 0; font: inherit; font-weight: 700; cursor: pointer; }
   .anima .projeto p { position: absolute; left: var(--lado); right: var(--lado); top: calc(80px + 14svh + 45vw); margin: 0; font-size: 1.4rem; }
   .anima .projeto .abrir { position: absolute; left: var(--lado); right: var(--lado); bottom: 3.5svh; max-width: 420px; min-height: 54px; margin: 0 auto; justify-content: center; font-size: 1.15rem; }
   .anima .projeto .aparelho { position: absolute; left: 0; right: 0; top: calc(80px + 18vw + 18px); bottom: calc(3.5svh + 54px + 20px); height: auto; }
+  .anima .projeto .no-ar { position: absolute; left: var(--lado); right: var(--lado); bottom: calc(3.5svh + 54px + 6px); justify-content: center; margin: 0; font-size: .78rem; }
+  .anima .projeto:has(.no-ar) .aparelho { bottom: calc(3.5svh + 54px + 30px); }
   .anima .projeto .selo { position: absolute; left: var(--lado); right: var(--lado); bottom: 3.5svh; width: max-content; max-width: calc(100% - 2 * var(--lado)); margin: 0 auto; text-align: center; }
   .anima .tres .lado { display: block; height: 100%; }
   .anima .aneis i { width: 70vw; margin: -35vw; }
