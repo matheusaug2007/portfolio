@@ -4114,6 +4114,21 @@ body:has(dialog[open]) {
   color: var(--suave);
 }
 
+.minhas-apagar {
+  display: grid;
+  place-content: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  margin: -1px -8px 0 -6px;
+  border-radius: 12px;
+  color: var(--suave);
+}
+
+.minhas-apagar:hover {
+  color: var(--atraso);
+}
+
 .minhas-repete {
   margin-left: 6px;
   vertical-align: -2px;

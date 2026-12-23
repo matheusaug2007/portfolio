@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useDados } from '../dados/Dados'
 import type { Acerto } from '../dados/tipos'
@@ -60,6 +60,9 @@ export function LinhaAcerto({ acerto }: { acerto: Acerto }) {
           {acerto.anotacao && <small>{acerto.anotacao}</small>}
         </button>
         <strong className="minhas-valor">{moeda(acerto.valor)}</strong>
+        <button type="button" className="minhas-apagar" aria-label={`Apagar: ${tituloDoAcerto(acerto)}`} onClick={apagar}>
+          <Trash2 size={17} />
+        </button>
       </div>
 
       <Expansivel aberto={editando}>

@@ -1,4 +1,4 @@
-import { Check, Repeat } from 'lucide-react'
+import { Check, Repeat, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useDados } from '../dados/Dados'
 import type { Conta } from '../dados/tipos'
@@ -64,6 +64,9 @@ export function LinhaConta({ conta, aoPagar }: { conta: Conta; aoPagar?: (id: st
           {conta.anotacao && <small>{conta.anotacao}</small>}
         </button>
         <strong className="minhas-valor">{moeda(conta.valor)}</strong>
+        <button type="button" className="minhas-apagar" aria-label={`Apagar: ${conta.nome}`} onClick={apagar}>
+          <Trash2 size={17} />
+        </button>
       </div>
 
       <Expansivel aberto={editando}>
