@@ -38,8 +38,10 @@
     { id: 'jogo', pouso: 1.05, fala: 'monta aí, eu publico!' },
     { id: 'eu', pouso: 1, fala: 'sou eu, sem desenho.' },
   ];
-  // o vídeo da abertura ocupa as primeiras telas; nos últimos 12% dele ele some em cima da abertura de verdade
-  const VIDEO = 2.2, EMENDA = .88;
+  // o vídeo da abertura ocupa as primeiras telas; nos últimos 9% dele ele some em cima da abertura de verdade.
+  // EMENDA tem que cair onde os dois vídeos já estão parados no quadro final: o deitado para em 7,6 s
+  // dos 8,5 s (89,5%), o em pé em 7,0 s. Os reais entram em EMENDA - 1,5% (89,5%), já com tudo parado.
+  const VIDEO = 2.2, EMENDA = .91;
   // começo de cada cena (e o fim da viagem), contando o vídeo antes delas.
   // No celular cada projeto tem dois tempos (o nome, depois o aparelho), então dura mais.
   const TEMPO = {
@@ -398,7 +400,7 @@
   }
 
   function desenharFilme(T) {
-    // e: o vídeo some nos últimos 12%. r: menu, bonequinho e fala reais (que ficam por cima do vídeo) entram
+    // e: o vídeo some nos últimos 9%. r: menu, bonequinho e fala reais (que ficam por cima do vídeo) entram
     // logo antes, ainda com o vídeo inteiro embaixo mostrando as cópias deles no mesmo lugar. Se os dois
     // ficassem meio transparentes ao mesmo tempo, a soma escureceria no meio da emenda.
     const p = lim(T / VIDEO), e = faixa(p, EMENDA, 1), r = faixa(p, EMENDA - .015, EMENDA);
