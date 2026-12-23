@@ -120,6 +120,34 @@ b { font-weight: inherit; }
 .aviso { min-height: 1.4em; margin-top: -28px; font-weight: 600; }
 .aviso.is-error { color: #c02637; }
 [data-hora='noite'] .aviso.is-error { color: #ff8d98; }
+/* conversa do orçamento: perguntas de tocar no lugar do formulário */
+.bora.com-conversa:not(.contato) .form { display: none; }
+.conversa { display: flex; flex-direction: column; gap: 22px; max-width: 760px; }
+.conversa[hidden] { display: none; }
+.conversa-fio { display: flex; flex-direction: column; gap: 10px; }
+.balao { width: fit-content; max-width: min(34em, 88%); margin: 0; padding: 12px 18px; border-radius: 22px; font-size: 1.25rem; font-weight: 600; line-height: 1.3; }
+.balao.dele { border-bottom-left-radius: 6px; background: #fffdf7; color: #1a1712; box-shadow: 0 2px 0 rgb(0 0 0 / .08); }
+.balao.meu { align-self: flex-end; border-bottom-right-radius: 6px; background: var(--acento); color: var(--sobre-acento); }
+.balao.novo, .conversa-opcoes > * { animation: balao-entra .35s cubic-bezier(.2, 1.3, .4, 1) both; }
+@keyframes balao-entra { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+.conversa-opcoes { display: flex; flex-wrap: wrap; gap: 10px; }
+.conversa-opcoes button, .zap-resumo { min-height: 52px; padding: 0 22px; border: 2px solid var(--tinta); border-radius: 99px; background: none; color: inherit; font: inherit; font-size: 1.1rem; font-weight: 700; text-decoration: none; cursor: pointer; transition: background .15s, color .15s, transform .15s; }
+.conversa-opcoes button:hover, .zap-resumo:hover { transform: translateY(-2px); }
+.conversa-opcoes .resposta.escolhida, .conversa-opcoes .resposta[aria-pressed='true'] { background: var(--tinta); color: var(--ceu); }
+.conversa-opcoes .resposta[aria-pressed]::before { content: '+ '; }
+.conversa-opcoes .resposta[aria-pressed='true']::before { content: '✓ '; }
+.conversa-opcoes .seguir { border-color: var(--acento); background: var(--acento); color: var(--sobre-acento); }
+.zap-resumo { display: inline-flex; align-items: center; border-color: #25d366; background: #25d366; color: #04190c; }
+.conversa-opcoes .voltar { border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }
+.conversa-opcoes :focus-visible { outline: 3px solid var(--acento); outline-offset: 3px; }
+.cartao { max-width: 34em; padding: 22px 24px; border: 2px solid var(--tinta); border-radius: 22px; }
+.cartao p { margin: 0; }
+.cartao-resumo { font-size: 1.15rem; font-weight: 500; }
+.cartao-faixa { margin: 10px 0 4px !important; font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 800; line-height: 1.1; }
+.cartao-aviso { font-size: .95rem; opacity: .75; }
+.conversa .form { margin-top: 18px; }
+.conversa .form label.larga { display: none; }
+@media (prefers-reduced-motion: reduce) { .balao.novo, .conversa-opcoes > * { animation: none; } }
 .bora-zap { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; align-self: start; }
 .anima .bora-boneco { width: 100%; height: 46svh; }
 .zap { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 64px; padding: 0 30px; border-radius: 99px; background: #25d366; color: #04190c; font-size: 1.2rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
@@ -462,6 +490,9 @@ button.abrir { border: 0; font: inherit; font-weight: 700; cursor: pointer; }
   .bora .titulo span { display: block; margin-right: 0; }
   .form { grid-template-columns: minmax(0, 1fr); gap: 44px; }
   .enviar { flex-direction: column; align-items: stretch; }
+  .balao { max-width: 92%; font-size: 1.1rem; }
+  .conversa-opcoes button, .zap-resumo { min-height: 48px; padding: 0 18px; font-size: 1rem; }
+  .cartao { padding: 18px; }
   .bora-zap { align-self: stretch; }
   .anima .bora-boneco { height: 34svh; }
   .zap { width: 100%; }

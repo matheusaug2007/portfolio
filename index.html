@@ -230,6 +230,12 @@
 
     <section class="bora" id="bora">
       <h2 class="titulo" id="boraTitulo"><span><b>Bora fazer</b></span> <span><b>o seu?</b></span></h2>
+      <!-- conversa do orçamento (assets/js/orcamento-conversa.js): só aparece com JavaScript.
+           No fim, o formulário abaixo entra nela já com o resumo; sem JavaScript ele fica como sempre. -->
+      <div class="conversa" id="conversa" aria-labelledby="boraTitulo" hidden>
+        <div class="conversa-fio" aria-live="polite"></div>
+        <div class="conversa-opcoes"></div>
+      </div>
       <!-- mesmo formulário do site: cai no painel como pedido (assets/js/orcamento.js) -->
       <form class="form" id="quoteForm" aria-labelledby="boraTitulo">
         <label>Seu nome
@@ -264,6 +270,8 @@
   <div class="fala" id="fala" aria-hidden="true"></div>
 
   <script src="assets/js/supabase-config.js" defer></script>
+  <script src="assets/js/orcamento-conta.js" defer></script>
+  <script src="assets/js/orcamento-conversa.js" defer></script>
   <script src="assets/js/orcamento.js" defer></script>
   <script src="assets/js/novo-monte.js" defer></script>
   <script src="assets/js/novo.js" defer></script>
