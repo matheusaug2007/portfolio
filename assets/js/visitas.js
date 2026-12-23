@@ -68,7 +68,20 @@
   window.registrarVisita = registrar; // usado pelo formulário de orçamento
 
   // "Viu" é quando a parte do site chega no meio da tela.
+  // Na página parada (e no portfólio antigo) cada parte é um bloco comum, que dá para observar.
   const partes = { projects: 'viu_projetos', contact: 'viu_contato' };
+  const PROJETOS = ['senna', 'gestao', 'ore', 'convite', 'jogo'];
+  const animada = document.documentElement.classList.contains('anima');
+  if (!animada) {
+    PROJETOS.forEach((id) => { partes[id] = 'viu_projetos'; });
+    partes.bora = 'viu_contato';
+  }
+  // Na viagem animada as cenas ficam empilhadas no mesmo palco: quem sabe qual está à vista é o novo.js.
+  window.addEventListener('cena:mudou', (e) => {
+    const id = e.detail && e.detail.id;
+    if (PROJETOS.includes(id)) registrar('viu_projetos');
+    else if (id === 'bora') registrar('viu_contato');
+  });
   if ('IntersectionObserver' in window) {
     const olho = new IntersectionObserver(
       (entradas) => entradas.forEach((e) => {
@@ -96,6 +109,10 @@
     if (!link) return;
     if (link.matches('.project-link, #scOpen')) {
       const nome = nomeDoProjeto(link);
+      if (nome) registrar('projeto', nome);
+    } else if (link.matches('.projeto a.abrir')) {
+      // página nova: o nome do projeto é o título da cena ("Senna Tech")
+      const nome = link.closest('.projeto').querySelector('.titulo')?.textContent.replace(/\s+/g, ' ').trim();
       if (nome) registrar('projeto', nome);
     } else if (link.matches('[data-wa], [href*="wa.me/"]')) registrar('whatsapp');
     else if (link.matches('[data-link="linkedin"]')) registrar('linkedin');

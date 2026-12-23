@@ -128,11 +128,12 @@
     const t0 = c.titulos[0].parentNode.parentNode, nomeGrande = !deitado && c.id !== 'eu';
     t0.style.transform = '';
     if (nomeGrande) {
-      const k = vaivem(faixa(q, .72, 1)), [frase, botao] = c.sobem;
+      const k = vaivem(faixa(q, .72, 1)), [frase, botao, ...junto] = c.sobem; // junto: o selo "no ar", que vai com o botão
       const p = sai(faixa(q, .3, .55)), bt = sai(faixa(q, 1.05, 1.3));
       t0.style.transform = 'translateY(' + (1 - k) * 14 + 'svh) scale(' + mix(1, .44, k) + ')';
       por(frase, 'translateY(' + ((1 - p) * 40 - k * 90) + 'px)', p * (1 - faixa(q, .7, .85)));
       por(botao, 'translateY(' + (1 - bt) * 110 + 'px)', bt);
+      junto.forEach((el) => por(el, botao.style.transform, bt));
       return;
     }
     c.sobem.forEach((b, i) => { const t = sai(faixa(q, a + .25 + i * .09, a + .55 + i * .09)); por(b, 'translateY(' + (1 - t) * 40 + 'px)', t); });
@@ -322,6 +323,8 @@
     const a = lugar(T, rolado);
     if (a.id !== atual) {
       atual = a.id;
+      // quem quiser saber qual cena está à vista (visitas.js, whatsapp-contexto.js) escuta este aviso
+      window.dispatchEvent(new CustomEvent('cena:mudou', { detail: { id: a.id } }));
       vestir(ROUPAS[a.id] || 'bonequinho');
       falar(a.id === 'bora' ? 'conta pra mim!' : cena[a.id].fala, a.id === 'abertura' || a.id === 'bora');
       b.desde = agora;
@@ -460,6 +463,8 @@
   }
 
   window.addEventListener('scroll', acordar, { passive: true });
+  // o selo "no ar" (selo-no-ar.js) chega depois do banco responder: refaz a lista do que sobe
+  window.addEventListener('selo:chegou', () => { CENAS.forEach((c) => { c.sobem = null; }); acordar(); });
   window.addEventListener('resize', () => {
     // no celular a barra do navegador muda só a altura: não remede, para nada pular
     if (html.clientWidth !== W || Math.abs(window.innerHeight - H) > 130) medir();
