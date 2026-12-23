@@ -1,8 +1,9 @@
-import { Check, Trash2 } from 'lucide-react'
+import { Check, MessageCircle, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useDados } from '../dados/Dados'
 import type { Acerto } from '../dados/tipos'
 import { diasAte, moeda, porExtenso, quando, urgencia } from '../lib/formatos'
+import { linkDeCobranca } from '../lib/whatsapp'
 import { useAvisar } from './Avisos'
 import { Expansivel } from './Expansivel'
 import { FormularioAcerto } from './FormularioAcerto'
@@ -27,11 +28,12 @@ export function LinhaAcerto({ acerto }: { acerto: Acerto }) {
   }
 
   function apagar() {
-    const { pessoa, valor, eu_devo, data, anotacao } = acerto
+    const { pessoa, valor, eu_devo, data, anotacao, telefone } = acerto
     apagarAcerto(acerto.id)
-    avisar('Acerto apagado', () => criarAcerto({ pessoa, valor, eu_devo, data, anotacao }))
+    avisar('Acerto apagado', () => criarAcerto({ pessoa, valor, eu_devo, data, anotacao, telefone }))
   }
 
+  const cobranca = linkDeCobranca(acerto)
   const detalhe = acerto.acertado_em
     ? `Acertado em ${porExtenso(acerto.acertado_em)}`
     : acerto.data && textoDaData(acerto.data)
@@ -60,6 +62,18 @@ export function LinhaAcerto({ acerto }: { acerto: Acerto }) {
           {acerto.anotacao && <small>{acerto.anotacao}</small>}
         </button>
         <strong className="minhas-valor">{moeda(acerto.valor)}</strong>
+        {cobranca && (
+          <a
+            className="minhas-apagar minhas-cobrar"
+            href={cobranca}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Cobrar ${acerto.pessoa} pelo WhatsApp`}
+            title="Cobrar pelo WhatsApp"
+          >
+            <MessageCircle size={17} />
+          </a>
+        )}
         <button type="button" className="minhas-apagar" aria-label={`Apagar: ${tituloDoAcerto(acerto)}`} onClick={apagar}>
           <Trash2 size={17} />
         </button>
@@ -69,8 +83,8 @@ export function LinhaAcerto({ acerto }: { acerto: Acerto }) {
         <FormularioAcerto
           inicial={acerto}
           aoApagar={apagar}
-          aoSalvar={({ pessoa, valor, eu_devo, data, anotacao }) => {
-            atualizarAcerto(acerto.id, { pessoa, valor, eu_devo, data, anotacao })
+          aoSalvar={({ pessoa, valor, eu_devo, data, anotacao, telefone }) => {
+            atualizarAcerto(acerto.id, { pessoa, valor, eu_devo, data, anotacao, telefone })
             setEditando(false)
             avisar('Acerto salvo')
           }}

@@ -5,7 +5,7 @@ import { Espera } from '../componentes/Espera'
 import { ajustarEdicao, alternar, contasDepoisDoCarregar, ehDuplicata } from '../lib/contas'
 import { hoje, novoId } from '../lib/formatos'
 import { supabase } from '../lib/supabase'
-import type { Acerto, Cliente, Cobranca, Conta, Conversa, HistoricoVerificacao, Lembrete, Pedido, Status, TipoLembrete, Trabalho, Verificacao } from './tipos'
+import type { Acerto, Categoria, Cliente, Cobranca, Conta, Conversa, HistoricoVerificacao, Lembrete, Pedido, Status, TipoLembrete, Trabalho, Verificacao } from './tipos'
 
 export type NovoTrabalho = Omit<Trabalho, 'id' | 'posicao' | 'atualizado_em'>
 
@@ -41,6 +41,8 @@ interface Base {
   /** Minhas contas: o financeiro pessoal. */
   contas: Conta[]
   acertos: Acerto[]
+  /** As categorias das contas. */
+  categorias: Categoria[]
   /** Não deu para buscar as contas ou os acertos: a tela mostra um aviso em vez de "nenhuma conta". */
   contasFalhou: boolean
   /** Conferências de site dos últimos 7 dias, da mais antiga para a mais nova. */
@@ -68,6 +70,9 @@ interface Dados extends Base {
   /** Os lembretes desse tipo continuam, sem tipo. */
   apagarTipo: (id: string) => void
   criarConta: (dados: Omit<Conta, 'id' | 'paga_em' | 'veio_de' | 'dia_do_vencimento'>) => void
+  criarCategoria: (nome: string, cor: string) => string
+  atualizarCategoria: (id: string, mudancas: Partial<Pick<Categoria, 'nome' | 'cor'>>) => void
+  apagarCategoria: (id: string) => void
   atualizarConta: (id: string, mudancas: Partial<Omit<Conta, 'id'>>) => void
   apagarConta: (id: string) => void
   /** Paga ou reabre. Ao pagar uma que repete, cria a do mês seguinte; ao reabrir, apaga essa se ainda não foi paga. */
@@ -157,6 +162,10 @@ async function carregarContas(): Promise<Conta[] | null> {
     ...c,
     valor: Number(c.valor),
     dia_do_vencimento: c.dia_do_vencimento ?? Number(c.vencimento.slice(8)),
+    // Antes da migração das categorias e parcelas, essas colunas não existem.
+    categoria_id: c.categoria_id ?? null,
+    parcela: c.parcela ?? null,
+    parcelas: c.parcelas ?? null,
   }))
 }
 
@@ -166,11 +175,20 @@ async function carregarAcertos(): Promise<Acerto[] | null> {
     console.warn(error)
     return null
   }
-  return (data as Acerto[]).map((a) => ({ ...a, valor: Number(a.valor) }))
+  return (data as Acerto[]).map((a) => ({ ...a, valor: Number(a.valor), telefone: a.telefone ?? '' }))
+}
+
+async function carregarCategorias(): Promise<Categoria[]> {
+  const { data, error } = await supabase.from('categorias').select('*').order('posicao')
+  if (error) {
+    console.warn(error)
+    return []
+  }
+  return data as Categoria[]
 }
 
 async function carregar(): Promise<Base> {
-  const [clientes, trabalhos, conversas, cobrancas, verificacoes, historico, pedidos, lembretes, tiposLembrete, contas, acertos] = await Promise.all([
+  const [clientes, trabalhos, conversas, cobrancas, verificacoes, historico, pedidos, lembretes, tiposLembrete, contas, acertos, categorias] = await Promise.all([
     supabase.from('clientes').select('*').order('nome'),
     supabase.from('trabalhos').select('*').order('posicao').order('atualizado_em', { ascending: false }),
     supabase.from('conversas').select('*').order('data', { ascending: false }),
@@ -182,6 +200,7 @@ async function carregar(): Promise<Base> {
     carregarTipos(),
     carregarContas(),
     carregarAcertos(),
+    carregarCategorias(),
   ])
   const erro = clientes.error ?? trabalhos.error ?? conversas.error ?? cobrancas.error ?? verificacoes.error
   if (erro) throw erro
@@ -197,6 +216,7 @@ async function carregar(): Promise<Base> {
     tiposLembrete,
     contas: contas ?? [],
     acertos: acertos ?? [],
+    categorias,
     contasFalhou: contas === null || acertos === null,
   }
 }
@@ -211,7 +231,7 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
   const [base, setBase] = useState<Base | null>(null)
   const [falhou, setFalhou] = useState(false)
   // Cópia sempre atual: o "Desfazer" é chamado depois que a tela já mudou.
-  const atual = useRef<Base>({ clientes: [], trabalhos: [], conversas: [], cobrancas: [], verificacoes: [], historico: [], pedidos: [], lembretes: [], tiposLembrete: [], contas: [], acertos: [], contasFalhou: false })
+  const atual = useRef<Base>({ clientes: [], trabalhos: [], conversas: [], cobrancas: [], verificacoes: [], historico: [], pedidos: [], lembretes: [], tiposLembrete: [], contas: [], acertos: [], categorias: [], contasFalhou: false })
   const fila = useRef(Promise.resolve())
   const pendentes = useRef(0)
   const gravacoes = useRef(0)
@@ -383,6 +403,25 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
           lembretes: atual.current.lembretes.map((l) => (l.tipo_id === id ? { ...l, tipo_id: null } : l)),
         })
         gravar(() => supabase.from('tipos_lembrete').delete().eq('id', id))
+      },
+      criarCategoria(nome, cor) {
+        const id = novoId()
+        const posicao = Math.max(0, ...atual.current.categorias.map((c) => c.posicao)) + 1
+        mudar({ categorias: [...atual.current.categorias, { id, nome, cor, posicao }] })
+        gravar(() => supabase.from('categorias').insert({ id, nome, cor, posicao }))
+        return id
+      },
+      atualizarCategoria(id, mudancas) {
+        mudar({ categorias: trocar(atual.current.categorias, id, mudancas) })
+        gravar(() => supabase.from('categorias').update(mudancas).eq('id', id))
+      },
+      apagarCategoria(id) {
+        // O banco deixa as contas sem categoria; a tela faz o mesmo.
+        mudar({
+          categorias: atual.current.categorias.filter((c) => c.id !== id),
+          contas: atual.current.contas.map((c) => (c.categoria_id === id ? { ...c, categoria_id: null } : c)),
+        })
+        gravar(() => supabase.from('categorias').delete().eq('id', id))
       },
       criarConta(dados) {
         const conta = { ...dados, id: novoId(), paga_em: null, veio_de: null, dia_do_vencimento: Number(dados.vencimento.slice(8)) }

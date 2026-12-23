@@ -2,7 +2,7 @@ import { Check, Repeat, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useDados } from '../dados/Dados'
 import type { Conta } from '../dados/tipos'
-import { proximoVencimento } from '../lib/contas'
+import { proximoVencimento, textoDaParcela, ultimaParcela } from '../lib/contas'
 import { diasAte, moeda, porExtenso, quando, urgencia } from '../lib/formatos'
 import { useAvisar } from './Avisos'
 import { Expansivel } from './Expansivel'
@@ -17,26 +17,30 @@ export function textoDoVencimento(iso: string) {
 
 /** Uma conta a pagar: o círculo marca como paga e o texto abre a edição. `aoPagar` avisa quando ela foi paga. */
 export function LinhaConta({ conta, aoPagar }: { conta: Conta; aoPagar?: (id: string) => void }) {
-  const { contas, alternarConta, atualizarConta, apagarConta, criarConta } = useDados()
+  const { contas, categorias, alternarConta, atualizarConta, apagarConta, criarConta } = useDados()
   const avisar = useAvisar()
   const [editando, setEditando] = useState(false)
+  const categoria = categorias.find((c) => c.id === conta.categoria_id)
+  const parcelaTexto = textoDaParcela(conta)
 
   function pagar() {
-    const vaiNascer = !conta.paga_em && conta.repete_todo_mes && !contas.some((c) => c.veio_de === conta.id)
+    const vaiNascer = !conta.paga_em && conta.repete_todo_mes && !ultimaParcela(conta) && !contas.some((c) => c.veio_de === conta.id)
     alternarConta(conta.id)
     if (!conta.paga_em) aoPagar?.(conta.id)
     const texto = conta.paga_em
       ? 'Conta reaberta'
-      : vaiNascer
+      : conta.repete_todo_mes && ultimaParcela(conta)
+        ? 'Última parcela paga'
+        : vaiNascer
         ? `Conta paga · a de ${porExtenso(proximoVencimento(conta.vencimento, conta.dia_do_vencimento))} já está na lista`
         : 'Conta paga'
     avisar(texto, () => alternarConta(conta.id))
   }
 
   function apagar() {
-    const { nome, valor, vencimento, repete_todo_mes, anotacao } = conta
+    const { nome, valor, vencimento, repete_todo_mes, anotacao, categoria_id, parcela, parcelas } = conta
     apagarConta(conta.id)
-    avisar('Conta apagada', () => criarConta({ nome, valor, vencimento, repete_todo_mes, anotacao }))
+    avisar('Conta apagada', () => criarConta({ nome, valor, vencimento, repete_todo_mes, anotacao, categoria_id, parcela, parcelas }))
   }
 
   return (
@@ -60,6 +64,17 @@ export function LinhaConta({ conta, aoPagar }: { conta: Conta; aoPagar?: (id: st
             {conta.repete_todo_mes && (
               <Repeat size={13} className="minhas-repete" role="img" aria-label="Repete todo mês" />
             )}
+            {(parcelaTexto || categoria) && (
+              <span className="minhas-etiquetas">
+                {parcelaTexto && <span>{parcelaTexto}</span>}
+                {categoria && (
+                  <span>
+                    <i className="bolinha" style={{ background: categoria.cor }} />
+                    {categoria.nome}
+                  </span>
+                )}
+              </span>
+            )}
           </small>
           {conta.anotacao && <small>{conta.anotacao}</small>}
         </button>
@@ -73,8 +88,8 @@ export function LinhaConta({ conta, aoPagar }: { conta: Conta; aoPagar?: (id: st
         <FormularioConta
           inicial={conta}
           aoApagar={apagar}
-          aoSalvar={({ nome, valor, vencimento, repete_todo_mes, anotacao }) => {
-            atualizarConta(conta.id, { nome, valor, vencimento, repete_todo_mes, anotacao })
+          aoSalvar={({ nome, valor, vencimento, repete_todo_mes, anotacao, categoria_id, parcela, parcelas }) => {
+            atualizarConta(conta.id, { nome, valor, vencimento, repete_todo_mes, anotacao, categoria_id, parcela, parcelas })
             setEditando(false)
             avisar('Conta salva')
           }}

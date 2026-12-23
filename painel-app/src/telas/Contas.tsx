@@ -2,6 +2,7 @@ import { ChevronDown, Plus, X } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState, type CSSProperties } from 'react'
 import { useAvisar } from '../componentes/Avisos'
+import { EditorCategorias } from '../componentes/EditorCategorias'
 import { Expansivel } from '../componentes/Expansivel'
 import { FormularioAcerto } from '../componentes/FormularioAcerto'
 import { FormularioConta } from '../componentes/FormularioConta'
@@ -13,6 +14,7 @@ import type { Conta } from '../dados/tipos'
 import { historico, listaAPagar, resumo } from '../lib/contas'
 import { hoje, moeda, nomeDoMes, somarDias } from '../lib/formatos'
 import { entrada } from '../lib/movimento'
+import { SEM_TIPO } from '../lib/tiposLembrete'
 
 /** Minhas contas: o financeiro pessoal. Contas a pagar, acertos com pessoas e o que já foi pago. */
 export function TelaContas() {
@@ -21,6 +23,7 @@ export function TelaContas() {
   const [novaConta, setNovaConta] = useState(false)
   const [novoAcerto, setNovoAcerto] = useState(false)
   const [verAcertados, setVerAcertados] = useState(false)
+  const [editandoCategorias, setEditandoCategorias] = useState(false)
   // Pagas nesta visita: ficam riscadas no lugar até sair da aba.
   const [pagasAgora, setPagasAgora] = useState<string[]>([])
 
@@ -48,11 +51,36 @@ export function TelaContas() {
     )
   }
 
+  const topo = (
+    <header className="topo">
+      <h1>Minhas contas</h1>
+      <button
+        type="button"
+        className="botao botao-contorno botao-pequeno"
+        onClick={() => setEditandoCategorias(!editandoCategorias)}
+      >
+        {editandoCategorias ? 'Voltar às contas' : 'Categorias'}
+      </button>
+    </header>
+  )
+
+  if (editandoCategorias) {
+    return (
+      <>
+        {topo}
+        <section className="bloco">
+          <header className="bloco-topo">
+            <h2>Suas categorias</h2>
+          </header>
+          <EditorCategorias />
+        </section>
+      </>
+    )
+  }
+
   return (
     <>
-      <header className="topo">
-        <h1>Minhas contas</h1>
-      </header>
+      {topo}
 
       {contasFalhou && (
         <div className="minhas-erro" role="alert">
@@ -88,7 +116,7 @@ export function TelaContas() {
 
           <Expansivel aberto={novaConta}>
             <FormularioConta
-              inicial={{ nome: '', valor: 0, vencimento: somarDias(7), repete_todo_mes: false, anotacao: '' }}
+              inicial={{ nome: '', valor: 0, vencimento: somarDias(7), repete_todo_mes: false, anotacao: '', categoria_id: null, parcela: null, parcelas: null }}
               aoSalvar={(campos) => {
                 criarConta(campos)
                 setNovaConta(false)
@@ -126,7 +154,7 @@ export function TelaContas() {
 
           <Expansivel aberto={novoAcerto}>
             <FormularioAcerto
-              inicial={{ pessoa: '', valor: 0, eu_devo: true, data: null, anotacao: '' }}
+              inicial={{ pessoa: '', valor: 0, eu_devo: true, data: null, anotacao: '', telefone: '' }}
               aoSalvar={(campos) => {
                 criarAcerto(campos)
                 setNovoAcerto(false)
@@ -187,8 +215,11 @@ export function TelaContas() {
   )
 }
 
-function Mes({ mes, total, contas }: { mes: string; total: number; contas: Conta[] }) {
+function Mes({ mes, total, contas, porCategoria }: { mes: string; total: number; contas: Conta[]; porCategoria: ReturnType<typeof historico>[number]['porCategoria'] }) {
+  const { categorias } = useDados()
   const [aberto, setAberto] = useState(false)
+  // Só vale mostrar a divisão quando há mais de um grupo.
+  const divisao = porCategoria.length > 1 || porCategoria.some((p) => p.categoria_id !== null)
 
   return (
     <>
@@ -198,6 +229,19 @@ function Mes({ mes, total, contas }: { mes: string; total: number; contas: Conta
         <strong>{moeda(total)} pagos</strong>
       </button>
       <Expansivel aberto={aberto}>
+        {divisao && (
+          <ul className="minhas-por-categoria" aria-label="Por categoria">
+            {porCategoria.map(({ categoria_id, total }) => {
+              const categoria = categorias.find((c) => c.id === categoria_id)
+              return (
+                <li key={categoria_id ?? 'sem'}>
+                  <i className="bolinha" style={{ background: categoria?.cor ?? SEM_TIPO }} />
+                  {categoria?.nome ?? 'Sem categoria'} <strong>{moeda(total)}</strong>
+                </li>
+              )
+            })}
+          </ul>
+        )}
         {/* As mesmas linhas da lista: tocar no círculo reabre uma conta paga por engano. */}
         <ul className="lembretes minhas-pagas">
           {contas.map((conta) => (

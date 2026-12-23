@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { Acerto } from '../dados/tipos'
 import { lerValor, mascaraValor } from '../lib/formatos'
+import { mascaraTelefone } from '../lib/whatsapp'
 import { Escolhas } from './Escolhas'
 import { SeletorData, type Atalho } from './SeletorData'
 
@@ -63,6 +64,17 @@ export function FormularioAcerto({ inicial, aoSalvar, aoApagar }: Props) {
         value={valor}
         onChange={(e) => setValor(mascaraValor(e.target.value))}
       />
+      {!campos.eu_devo && (
+        <input
+          className="campo"
+          type="tel"
+          inputMode="tel"
+          placeholder="WhatsApp para cobrar (opcional)"
+          aria-label="WhatsApp"
+          value={campos.telefone}
+          onChange={(e) => mudar({ telefone: mascaraTelefone(e.target.value) })}
+        />
+      )}
       <SeletorData nome="Acertar até" valor={campos.data} atalhos={ATALHOS} aoMudar={(data) => mudar({ data })} />
       <textarea
         className="campo"

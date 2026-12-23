@@ -112,6 +112,18 @@ export interface Conta {
   veio_de: string | null
   /** O dia do mês em que ela vence (1 a 31). Guardado à parte para a do dia 31 não ficar no 28 depois de fevereiro. */
   dia_do_vencimento: number
+  /** A categoria da conta (moradia, cartão...). null: sem categoria. */
+  categoria_id: string | null
+  /** Conta parcelada: o número desta parcela e o total ("3 de 12"). As duas null: sem parcelas. */
+  parcela: number | null
+  parcelas: number | null
+}
+
+export interface Categoria {
+  id: string
+  nome: string
+  cor: string
+  posicao: number
 }
 
 /** Dinheiro para acertar com uma pessoa. */
@@ -126,6 +138,8 @@ export interface Acerto {
   anotacao: string
   /** null: ainda em aberto. */
   acertado_em: string | null
+  /** WhatsApp de quem me deve, para cobrar. Vazio: sem telefone. */
+  telefone: string
 }
 
 export interface Verificacao {
