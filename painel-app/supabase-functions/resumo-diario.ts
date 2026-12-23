@@ -63,6 +63,10 @@ function quando(data: string, dias: number) {
   return new Date(`${data}T12:00:00Z`).toLocaleDateString('pt-BR', { timeZone: FUSO, weekday: 'long' })
 }
 
+/** "15 jan". */
+const diaMes = (data: string) =>
+  new Date(`${data}T12:00:00Z`).toLocaleDateString('pt-BR', { timeZone: FUSO, day: 'numeric', month: 'short' }).replace('.', '').replace(' de ', ' ')
+
 /** "A", "A e B" ou "A, B e C". */
 const juntar = (nomes: string[]) =>
   nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`
@@ -123,9 +127,10 @@ async function visitasDeOntem(hoje: string): Promise<Resumo['visitas']> {
 
 /** Lembretes do calendário a fazer, até daqui a 7 dias. */
 async function lembretesAbertos(hoje: string) {
+  // "*" e não a lista de colunas: assim funciona antes e depois da coluna ultimo_dia existir.
   const { data, error } = await supabase
     .from('lembretes')
-    .select('titulo, data, horario')
+    .select('*')
     .eq('feito', false)
     .order('data')
     .order('horario', { nullsFirst: true })
@@ -140,7 +145,11 @@ async function lembretesAbertos(hoje: string) {
       data: l.data as string,
       dias: diasEntre(hoje, l.data),
       horario: ((l.horario as string | null) ?? '').slice(0, 5),
+      /** Vários dias (férias): o último dia. */
+      ate: (l.ultimo_dia as string | null | undefined) ?? null,
     }))
+    // Vários dias: aparece antes de começar e no primeiro dia; no meio e depois, não vira pendência.
+    .filter((l) => !l.ate || l.dias >= 0)
     .filter((l) => l.dias <= 7)
 }
 
@@ -239,7 +248,9 @@ async function montarResumo(): Promise<Resumo> {
       .filter((l) => l.dias <= 0)
       .map((l) => ({
         tipo: 'Lembrete', cor: '#0e7490', titulo: l.titulo,
-        detalhe: l.dias < 0 ? `Era ${quando(l.data, l.dias)}.` : l.horario ? `Hoje às ${l.horario}.` : 'Para hoje.',
+        detalhe: l.dias < 0
+          ? `Era ${quando(l.data, l.dias)}.`
+          : l.ate ? `De hoje até ${diaMes(l.ate)}.` : l.horario ? `Hoje às ${l.horario}.` : 'Para hoje.',
         link: `${PAINEL}#/calendario?dia=${l.data}`,
         acao: `lembrar de: ${l.titulo}`,
       })),
@@ -288,7 +299,11 @@ async function montarResumo(): Promise<Resumo> {
   const proximos = [
     ...lembretes
       .filter((l) => l.dias > 0)
-      .map((l) => ({ data: l.data, dias: l.dias, texto: l.horario ? `${l.titulo} · ${l.horario}` : l.titulo })),
+      .map((l) => ({
+        data: l.data,
+        dias: l.dias,
+        texto: l.ate ? `${l.titulo} · até ${diaMes(l.ate)}` : l.horario ? `${l.titulo} · ${l.horario}` : l.titulo,
+      })),
     ...entregas.filter((t) => t.dias > 0).map((t) => ({ data: t.data, dias: t.dias, texto: `${t.tarefa} · ${t.projeto}` })),
     ...contas.filter((c) => c.dias > 0).map((c) => ({ data: c.data, dias: c.dias, texto: `Receber ${c.valor} · ${c.projeto}` })),
     ...pessoais

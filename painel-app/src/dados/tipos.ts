@@ -82,6 +82,8 @@ export interface Lembrete {
   data: string
   /** "14:30". null: vale para o dia inteiro. */
   horario: string | null
+  /** Em lembrete de vários dias (férias), o último dia. null ou ausente: um dia só. */
+  ultimo_dia?: string | null
   anotacao: string
   trabalho_id: string | null
   tipo_id: string | null

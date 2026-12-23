@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useDados } from '../dados/Dados'
 import type { Lembrete } from '../dados/tipos'
+import { arrumarPeriodo, diaDepois } from '../lib/periodo'
+import { Interruptor } from './Interruptor'
 import { SeletorData, type Atalho } from './SeletorData'
 
 const ATALHOS: Atalho[] = [
@@ -28,7 +30,12 @@ export function FormularioLembrete({ inicial, aoSalvar, aoApagar }: Props) {
   function salvar(evento: FormEvent) {
     evento.preventDefault()
     if (!campos.titulo.trim()) return
-    aoSalvar({ ...campos, titulo: campos.titulo.trim(), anotacao: campos.anotacao.trim() })
+    aoSalvar({
+      ...campos,
+      ...arrumarPeriodo(campos.data, campos.ultimo_dia),
+      titulo: campos.titulo.trim(),
+      anotacao: campos.anotacao.trim(),
+    })
   }
 
   return (
@@ -94,7 +101,23 @@ export function FormularioLembrete({ inicial, aoSalvar, aoApagar }: Props) {
         value={campos.anotacao}
         onChange={(e) => mudar({ anotacao: e.target.value })}
       />
-      <SeletorData nome="Dia" valor={campos.data} atalhos={ATALHOS} aoMudar={(data) => data && mudar({ data })} />
+      <Interruptor
+        ligado={!!campos.ultimo_dia}
+        // Ao ligar, começa com dois dias; é só escolher o último.
+        aoMudar={(varios) => mudar({ ultimo_dia: varios ? diaDepois(campos.data, 1) : null })}
+        rotulo="Vários dias"
+        texto="Vários dias"
+      />
+      {campos.ultimo_dia ? (
+        <div className="lembrete-periodo">
+          <span>Primeiro dia</span>
+          <SeletorData nome="Primeiro dia" valor={campos.data} atalhos={ATALHOS} aoMudar={(data) => data && mudar({ data })} />
+          <span>Último dia</span>
+          <SeletorData nome="Último dia" valor={campos.ultimo_dia} atalhos={[]} aoMudar={(ultimo_dia) => ultimo_dia && mudar({ ultimo_dia })} />
+        </div>
+      ) : (
+        <SeletorData nome="Dia" valor={campos.data} atalhos={ATALHOS} aoMudar={(data) => data && mudar({ data })} />
+      )}
       <button type="submit" className="botao" disabled={!campos.titulo.trim()}>
         Salvar lembrete
       </button>

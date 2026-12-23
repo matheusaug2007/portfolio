@@ -1,5 +1,5 @@
 import type { Acerto, Cobranca, Conta, Lembrete, Trabalho } from '../dados/tipos'
-import { diasAte } from './formatos'
+import { diaEMes, diasAte, hoje } from './formatos.ts'
 
 export interface Item {
   chave: string
@@ -13,6 +13,8 @@ export interface Item {
   valor?: number
   /** Só nos lembretes. */
   tipoId?: string | null
+  /** Só nos lembretes de vários dias: o último dia. */
+  ate?: string
 }
 
 /**
@@ -26,6 +28,7 @@ export function montarAgenda(
   lembretes: Lembrete[] = [],
   contas: Conta[] = [],
   acertos: Acerto[] = [],
+  dia = hoje(),
 ): Item[] {
   const dosProjetos: Item[] = trabalhos
     .filter((t) => {
@@ -53,18 +56,26 @@ export function montarAgenda(
       valor: c.valor,
     }))
 
+  // Vários dias (férias): enquanto dura, aparece como de hoje; quando acaba, sai sem virar atrasado.
   const dosLembretes: Item[] = lembretes
-    .filter((l) => !l.feito)
+    .filter((l) => !l.feito && !(l.ultimo_dia && l.ultimo_dia < dia))
     .sort((a, b) => (a.horario ?? '').localeCompare(b.horario ?? ''))
-    .map((l) => ({
-      chave: `l${l.id}`,
-      destino: `/calendario?dia=${l.data}`,
-      tipo: 'lembrete',
-      tipoId: l.tipo_id,
-      data: l.data,
-      projeto: l.titulo,
-      texto: [l.horario, trabalhos.find((t) => t.id === l.trabalho_id)?.nome].filter(Boolean).join(' · '),
-    }))
+    .map((l) => {
+      const ate = l.ultimo_dia && l.ultimo_dia > l.data ? l.ultimo_dia : null
+      const data = ate && l.data < dia ? dia : l.data
+      return {
+        chave: `l${l.id}`,
+        destino: `/calendario?dia=${data}`,
+        tipo: 'lembrete',
+        tipoId: l.tipo_id,
+        data,
+        ...(ate ? { ate } : {}),
+        projeto: l.titulo,
+        texto: [ate && `até ${diaEMes(ate)}`, l.horario, trabalhos.find((t) => t.id === l.trabalho_id)?.nome]
+          .filter(Boolean)
+          .join(' · '),
+      }
+    })
 
   const dasContas: Item[] = contas
     .filter((c) => !c.paga_em)

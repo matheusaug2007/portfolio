@@ -13,6 +13,7 @@ import { ProximoCompromisso } from '../componentes/ProximoCompromisso'
 import { useDados } from '../dados/Dados'
 import { montarAgenda, type Item } from '../lib/agenda'
 import { hoje, moeda, porExtenso } from '../lib/formatos'
+import { diasDoPeriodo, estaNoDia } from '../lib/periodo'
 import { entrada } from '../lib/movimento'
 import { SEM_TIPO, tipoDoItem } from '../lib/tiposLembrete'
 
@@ -49,25 +50,31 @@ export function TelaCalendario() {
   const tudo = montarAgenda(trabalhos, cobrancas, lembretes, contas, acertos)
 
   // O que aparece dentro de cada dia do mês, com a cor do tipo.
-  const horarios = new Map(lembretes.map((l) => [`l${l.id}`, l.horario]))
   const titulo = (item: Item) => {
-    if (item.tipo === 'lembrete') return [horarios.get(item.chave), item.projeto].filter(Boolean).join(' ')
     if (item.tipo === 'cobranca' || item.tipo === 'conta' || item.tipo === 'acerto') {
       return `${moeda(item.valor ?? 0)} · ${item.projeto}`
     }
     return item.tipo === 'passo' ? item.texto : `Entrega · ${item.projeto}`
   }
   const marcas = new Map<string, Marca[]>()
-  for (const item of tudo) {
-    if (!item.data) continue
-    const marca = { cor: tipoDoItem(item, tiposLembrete)?.cor ?? SEM_TIPO, texto: titulo(item) }
-    marcas.set(item.data, [...(marcas.get(item.data) ?? []), marca])
+  const marcar = (dia: string, marca: Marca) => marcas.set(dia, [...(marcas.get(dia) ?? []), marca])
+  // Lembretes primeiro, com os de vários dias antes: a faixa das férias fica no mesmo lugar em todos os dias.
+  const abertos = lembretes
+    .filter((l) => !l.feito)
+    .sort((a, b) => Number(!!b.ultimo_dia) - Number(!!a.ultimo_dia) || (a.horario ?? '').localeCompare(b.horario ?? ''))
+  for (const l of abertos) {
+    const cor = tiposLembrete.find((t) => t.id === l.tipo_id)?.cor ?? SEM_TIPO
+    const texto = [l.horario, l.titulo].filter(Boolean).join(' ')
+    for (const dia of diasDoPeriodo(l.data, l.ultimo_dia)) marcar(dia, { cor, texto })
+  }
+  for (const item of itens) {
+    if (item.data) marcar(item.data, { cor: tipoDoItem(item, tiposLembrete)?.cor ?? SEM_TIPO, texto: titulo(item) })
   }
 
   const doDia = itens.filter((item) => item.data === dia)
   // Sem horário primeiro (vale o dia todo), depois em ordem de horário.
   const lembretesDoDia = lembretes
-    .filter((l) => l.data === dia)
+    .filter((l) => estaNoDia(l, dia))
     .sort((a, b) => (a.horario ?? '').localeCompare(b.horario ?? ''))
 
   return (
@@ -107,11 +114,11 @@ export function TelaCalendario() {
               <Expansivel aberto={criando}>
                 <FormularioLembrete
                   key={dia}
-                  inicial={{ titulo: '', data: dia, horario: null, anotacao: '', trabalho_id: null, tipo_id: null }}
+                  inicial={{ titulo: '', data: dia, ultimo_dia: null, horario: null, anotacao: '', trabalho_id: null, tipo_id: null }}
                   aoSalvar={(campos) => {
                     criarLembrete({ ...campos, feito: false })
                     setCriando(false)
-                    avisar(campos.data === dia ? 'Lembrete salvo' : `Lembrete salvo em ${porExtenso(campos.data)}`)
+                    avisar(estaNoDia(campos, dia) ? 'Lembrete salvo' : `Lembrete salvo em ${porExtenso(campos.data)}`)
                   }}
                 />
               </Expansivel>
