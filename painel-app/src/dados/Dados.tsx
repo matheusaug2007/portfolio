@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAvisar } from '../componentes/Avisos'
 import { Espera } from '../componentes/Espera'
-import { ajustarEdicao, alternar } from '../lib/contas'
+import { ajustarEdicao, alternar, contasDepoisDoCarregar, ehDuplicata } from '../lib/contas'
 import { hoje, novoId } from '../lib/formatos'
 import { supabase } from '../lib/supabase'
 import type { Acerto, Cliente, Cobranca, Conta, Conversa, HistoricoVerificacao, Lembrete, Pedido, Status, TipoLembrete, Trabalho, Verificacao } from './tipos'
@@ -41,6 +41,8 @@ interface Base {
   /** Minhas contas: o financeiro pessoal. */
   contas: Conta[]
   acertos: Acerto[]
+  /** Não deu para buscar as contas ou os acertos: a tela mostra um aviso em vez de "nenhuma conta". */
+  contasFalhou: boolean
   /** Conferências de site dos últimos 7 dias, da mais antiga para a mais nova. */
   historico: HistoricoVerificacao[]
 }
@@ -78,6 +80,8 @@ interface Dados extends Base {
   apagarPedido: (id: string) => void
   /** Cria o cliente e o projeto a partir do pedido e devolve o código do projeto. */
   virarProjeto: (id: string) => string | null
+  /** Busca tudo de novo no banco. */
+  recarregar: () => Promise<void>
   /** Manda o Supabase conferir os sites agora e busca o resultado. */
   conferirAgora: () => Promise<boolean>
 }
@@ -141,13 +145,13 @@ async function carregarTipos(): Promise<TipoLembrete[]> {
   return data as TipoLembrete[]
 }
 
-// Minhas contas: sem as tabelas (SQL ainda não rodado), o painel abre sem elas.
-// O banco devolve o valor (numeric) como texto.
-async function carregarContas(): Promise<Conta[]> {
+// Minhas contas: se a busca falhar (ou faltar a tabela), o painel abre sem elas e avisa na aba.
+// Devolve null quando falha. O banco devolve o valor (numeric) como texto.
+async function carregarContas(): Promise<Conta[] | null> {
   const { data, error } = await supabase.from('contas').select('*').order('vencimento')
   if (error) {
     console.warn(error)
-    return []
+    return null
   }
   return (data as Conta[]).map((c) => ({
     ...c,
@@ -156,11 +160,11 @@ async function carregarContas(): Promise<Conta[]> {
   }))
 }
 
-async function carregarAcertos(): Promise<Acerto[]> {
+async function carregarAcertos(): Promise<Acerto[] | null> {
   const { data, error } = await supabase.from('acertos').select('*').order('criado_em')
   if (error) {
     console.warn(error)
-    return []
+    return null
   }
   return (data as Acerto[]).map((a) => ({ ...a, valor: Number(a.valor) }))
 }
@@ -191,8 +195,9 @@ async function carregar(): Promise<Base> {
     pedidos,
     lembretes,
     tiposLembrete,
-    contas,
-    acertos,
+    contas: contas ?? [],
+    acertos: acertos ?? [],
+    contasFalhou: contas === null || acertos === null,
   }
 }
 
@@ -206,7 +211,7 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
   const [base, setBase] = useState<Base | null>(null)
   const [falhou, setFalhou] = useState(false)
   // Cópia sempre atual: o "Desfazer" é chamado depois que a tela já mudou.
-  const atual = useRef<Base>({ clientes: [], trabalhos: [], conversas: [], cobrancas: [], verificacoes: [], historico: [], pedidos: [], lembretes: [], tiposLembrete: [], contas: [], acertos: [] })
+  const atual = useRef<Base>({ clientes: [], trabalhos: [], conversas: [], cobrancas: [], verificacoes: [], historico: [], pedidos: [], lembretes: [], tiposLembrete: [], contas: [], acertos: [], contasFalhou: false })
   const fila = useRef(Promise.resolve())
   const pendentes = useRef(0)
   const gravacoes = useRef(0)
@@ -220,8 +225,14 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
         const nova = await carregar()
         // Se algo foi gravado enquanto carregava, o que veio já está velho.
         if (antes !== gravacoes.current) continue
-        atual.current = nova
-        setBase(nova)
+        // Se só as contas falharam, a tela mantém as que já tinha em vez de esvaziar.
+        const velha = atual.current
+        atual.current = {
+          ...nova,
+          contas: contasDepoisDoCarregar(velha.contas, nova.contas, nova.contasFalhou),
+          acertos: contasDepoisDoCarregar(velha.acertos, nova.acertos, nova.contasFalhou),
+        }
+        setBase(atual.current)
         return
       }
     } catch (erro) {
@@ -396,7 +407,15 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
         const paga_em = contas.find((c) => c.id === id)!.paga_em
         mudar({ contas })
         gravar(() => supabase.from('contas').update({ paga_em }).eq('id', id))
-        if (criada) gravar(() => supabase.from('contas').insert(criada))
+        if (criada) {
+          gravar(async () => {
+            const resposta = await supabase.from('contas').insert(criada)
+            // Outro aparelho já criou a do mês seguinte: não é erro, só busca a lista de novo.
+            if (!ehDuplicata(resposta.error)) return resposta
+            recarregar()
+            return { error: null }
+          })
+        }
         if (apagada) gravar(() => supabase.from('contas').delete().eq('id', apagada))
       },
       criarAcerto(dados) {
@@ -455,6 +474,7 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
         acoes.atualizarPedido(id, { situacao: 'fechado', trabalho_id })
         return trabalho_id
       },
+      recarregar,
       async conferirAgora() {
         // Espera o que ainda está sendo salvo, como um "monitorar" recém-ligado.
         await fila.current

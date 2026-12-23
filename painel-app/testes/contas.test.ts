@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import type { Acerto, Conta } from '../src/dados/tipos.ts'
-import { alternar, ajustarEdicao, contaSeguinte, daSemana, historico, listaAPagar, proximoVencimento, resumo } from '../src/lib/contas.ts'
+import { alternar, ajustarEdicao, contaSeguinte, contasDepoisDoCarregar, daSemana, ehDuplicata, historico, listaAPagar, proximoVencimento, resumo } from '../src/lib/contas.ts'
 
 const conta = (campos: Partial<Conta>): Conta => ({
   id: 'c1',
@@ -189,5 +189,33 @@ describe('listaAPagar', () => {
   test('as pagas antes desta visita não aparecem', () => {
     const contas = [base('jan', '2027-01-07'), base('dez', '2026-12-07', '2026-12-23')]
     assert.deepEqual(listaAPagar(contas, []).map((c) => c.id), ['jan'])
+  })
+})
+
+describe('ehDuplicata', () => {
+  test('reconhece o erro do banco para "já existe" (23505)', () => {
+    assert.equal(ehDuplicata({ code: '23505', message: 'duplicate key value violates unique constraint' }), true)
+  })
+
+  test('outros erros e valores vazios não contam', () => {
+    assert.equal(ehDuplicata({ code: '42501', message: 'permission denied' }), false)
+    assert.equal(ehDuplicata(new Error('rede')), false)
+    assert.equal(ehDuplicata(null), false)
+    assert.equal(ehDuplicata(undefined), false)
+  })
+})
+
+describe('contasDepoisDoCarregar', () => {
+  const conta: Conta = {
+    id: 'a', nome: 'Luz', valor: 100, vencimento: '2027-01-10', repete_todo_mes: false,
+    anotacao: '', paga_em: null, veio_de: null, dia_do_vencimento: 10,
+  }
+
+  test('com o carregamento certo, usa o que veio do banco', () => {
+    assert.deepEqual(contasDepoisDoCarregar([conta], [], false), [])
+  })
+
+  test('com o carregamento falhando, mantém o que a tela já tinha', () => {
+    assert.deepEqual(contasDepoisDoCarregar([conta], [], true), [conta])
   })
 })

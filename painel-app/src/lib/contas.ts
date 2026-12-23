@@ -105,3 +105,10 @@ export function listaAPagar(contas: Conta[], pagasAgora: string[]) {
     .filter((c) => !c.paga_em || pagasAgora.includes(c.id))
     .sort((a, b) => a.vencimento.localeCompare(b.vencimento))
 }
+
+/** O erro do banco para "isso já existe" (índice único), por exemplo a conta do mês seguinte criada em outro aparelho. */
+export const ehDuplicata = (erro: unknown) =>
+  typeof erro === 'object' && erro !== null && (erro as { code?: unknown }).code === '23505'
+
+/** Depois de buscar no banco: se a busca falhou, vale o que a tela já tinha, não a lista vazia. */
+export const contasDepoisDoCarregar = <T>(daTela: T[], doBanco: T[], falhou: boolean) => (falhou ? daTela : doBanco)
