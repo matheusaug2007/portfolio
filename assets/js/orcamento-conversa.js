@@ -15,6 +15,11 @@
   const WHATS = '5544999071031';
   const fio = caixa.querySelector('.conversa-fio');
   const opcoes = caixa.querySelector('.conversa-opcoes');
+  const aviso = caixa.querySelector('.conversa-aviso');
+  // o botão verde grande da seção: com o resumo pronto, ele também leva o resumo
+  // (é para ele que a mensagem de erro do orcamento.js manda a pessoa)
+  const zapGeral = bora.querySelector('.bora-zap .zap');
+  const zapOriginal = zapGeral && zapGeral.href;
 
   const PASSOS = [
     { chave: 'tipo', pergunta: 'Bora! Pra que é o site?', opcoes: conta.TIPOS },
@@ -56,6 +61,8 @@
     return conta.montarResumo(respostas) + ' Faixa que vi no site: ' + conta.formatarFaixa(conta.calcularFaixa(respostas)) + '.';
   }
 
+  const linkWhats = () => 'https://wa.me/' + WHATS + '?text=' + encodeURIComponent('Olá, Matheus! ' + textoResumo());
+
   function desenhar(mexeu) {
     fio.replaceChildren();
     opcoes.replaceChildren();
@@ -94,7 +101,7 @@
         fio.append(balao('Me chama você', 'meu'), balao('Me passa seu nome e seu WhatsApp (ou e-mail) que eu te chamo.', 'dele', mexeu));
       } else {
         const zap = el('a', 'zap-resumo', 'Prefiro chamar no WhatsApp');
-        zap.href = 'https://wa.me/' + WHATS + '?text=' + encodeURIComponent('Olá, Matheus! ' + textoResumo());
+        zap.href = linkWhats();
         zap.target = '_blank';
         zap.rel = 'noopener noreferrer';
         zap.addEventListener('click', () => { if (window.umami) window.umami.track('orcamento whatsapp'); });
@@ -103,6 +110,12 @@
     }
 
     if (passo > 0 || contato) opcoes.append(botao('Voltar', voltar, 'voltar'));
+
+    if (zapGeral) zapGeral.href = passo === RESUMO ? linkWhats() : zapOriginal;
+    if (mexeu && aviso) {
+      const ultimo = [...fio.querySelectorAll('.balao.dele')].pop();
+      aviso.textContent = (ultimo ? ultimo.textContent : '') + (passo === RESUMO && !contato ? ' ' + conta.montarResumo(respostas) + ' ' + conta.formatarFaixa(conta.calcularFaixa(respostas)) : '');
+    }
 
     // "Me chama você": o formulário de sempre entra na conversa, já com o resumo como pedido
     bora.classList.toggle('contato', contato);

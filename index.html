@@ -233,8 +233,10 @@
       <!-- conversa do orçamento (assets/js/orcamento-conversa.js): só aparece com JavaScript.
            No fim, o formulário abaixo entra nela já com o resumo; sem JavaScript ele fica como sempre. -->
       <div class="conversa" id="conversa" aria-labelledby="boraTitulo" hidden>
-        <div class="conversa-fio" aria-live="polite"></div>
+        <div class="conversa-fio"></div>
         <div class="conversa-opcoes"></div>
+        <!-- o leitor de tela ouve só a pergunta nova, não a conversa inteira de novo -->
+        <p class="so-leitor conversa-aviso" aria-live="polite"></p>
       </div>
       <!-- mesmo formulário do site: cai no painel como pedido (assets/js/orcamento.js) -->
       <form class="form" id="quoteForm" aria-labelledby="boraTitulo">
