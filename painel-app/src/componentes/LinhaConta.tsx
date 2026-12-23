@@ -27,7 +27,7 @@ export function LinhaConta({ conta }: { conta: Conta }) {
     const texto = conta.paga_em
       ? 'Conta reaberta'
       : vaiNascer
-        ? `Conta paga · a de ${porExtenso(proximoVencimento(conta.vencimento))} já está na lista`
+        ? `Conta paga · a de ${porExtenso(proximoVencimento(conta.vencimento, conta.dia_do_vencimento))} já está na lista`
         : 'Conta paga'
     avisar(texto, () => alternarConta(conta.id))
   }

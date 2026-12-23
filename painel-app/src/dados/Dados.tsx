@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAvisar } from '../componentes/Avisos'
 import { Espera } from '../componentes/Espera'
-import { alternar } from '../lib/contas'
+import { ajustarEdicao, alternar } from '../lib/contas'
 import { hoje, novoId } from '../lib/formatos'
 import { supabase } from '../lib/supabase'
 import type { Acerto, Cliente, Cobranca, Conta, Conversa, HistoricoVerificacao, Lembrete, Pedido, Status, TipoLembrete, Trabalho, Verificacao } from './tipos'
@@ -65,7 +65,7 @@ interface Dados extends Base {
   atualizarTipo: (id: string, mudancas: Partial<Pick<TipoLembrete, 'nome' | 'cor'>>) => void
   /** Os lembretes desse tipo continuam, sem tipo. */
   apagarTipo: (id: string) => void
-  criarConta: (dados: Omit<Conta, 'id' | 'paga_em' | 'veio_de'>) => void
+  criarConta: (dados: Omit<Conta, 'id' | 'paga_em' | 'veio_de' | 'dia_do_vencimento'>) => void
   atualizarConta: (id: string, mudancas: Partial<Omit<Conta, 'id'>>) => void
   apagarConta: (id: string) => void
   /** Paga ou reabre. Ao pagar uma que repete, cria a do mês seguinte; ao reabrir, apaga essa se ainda não foi paga. */
@@ -149,7 +149,11 @@ async function carregarContas(): Promise<Conta[]> {
     console.warn(error)
     return []
   }
-  return (data as Conta[]).map((c) => ({ ...c, valor: Number(c.valor) }))
+  return (data as Conta[]).map((c) => ({
+    ...c,
+    valor: Number(c.valor),
+    dia_do_vencimento: c.dia_do_vencimento ?? Number(c.vencimento.slice(8)),
+  }))
 }
 
 async function carregarAcertos(): Promise<Acerto[]> {
@@ -370,11 +374,13 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
         gravar(() => supabase.from('tipos_lembrete').delete().eq('id', id))
       },
       criarConta(dados) {
-        const conta = { ...dados, id: novoId(), paga_em: null, veio_de: null }
+        const conta = { ...dados, id: novoId(), paga_em: null, veio_de: null, dia_do_vencimento: Number(dados.vencimento.slice(8)) }
         mudar({ contas: [...atual.current.contas, conta] })
         gravar(() => supabase.from('contas').insert(conta))
       },
       atualizarConta(id, mudancas) {
+        const conta = atual.current.contas.find((c) => c.id === id)
+        if (conta) mudancas = ajustarEdicao(conta, mudancas)
         mudar({ contas: trocar(atual.current.contas, id, mudancas) })
         gravar(() => supabase.from('contas').update(mudancas).eq('id', id))
       },

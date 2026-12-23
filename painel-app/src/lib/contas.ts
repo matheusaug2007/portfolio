@@ -18,16 +18,26 @@ function fimDoMes(iso: string) {
   return paraISO(new Date(Date.UTC(ano, mes, 0)))
 }
 
-/** O mesmo dia no mês seguinte; se o mês for mais curto, o último dia dele. */
-export function proximoVencimento(vencimento: string): string {
-  const [ano, mes, dia] = partes(vencimento)
+/**
+ * O dia `dia` do mês seguinte ao do vencimento; se o mês for mais curto, o último dia dele.
+ * Sem `dia`, usa o dia do próprio vencimento.
+ */
+export function proximoVencimento(vencimento: string, dia = partes(vencimento)[2]): string {
+  const [ano, mes] = partes(vencimento)
   const ultimo = new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate()
   return paraISO(new Date(Date.UTC(ano, mes, Math.min(dia, ultimo))))
 }
 
 /** A conta do mês seguinte de uma que repete, a partir do vencimento (não do dia em que foi paga). */
 export function contaSeguinte(conta: Conta, id: string): Conta {
-  return { ...conta, id, vencimento: proximoVencimento(conta.vencimento), paga_em: null, veio_de: conta.id }
+  const vencimento = proximoVencimento(conta.vencimento, conta.dia_do_vencimento)
+  return { ...conta, id, vencimento, paga_em: null, veio_de: conta.id }
+}
+
+/** Ao editar: só um vencimento novo muda o dia em que a conta vence nos próximos meses. */
+export function ajustarEdicao(conta: Conta, mudancas: Partial<Omit<Conta, 'id'>>): Partial<Omit<Conta, 'id'>> {
+  if (!mudancas.vencimento || mudancas.vencimento === conta.vencimento) return mudancas
+  return { ...mudancas, dia_do_vencimento: partes(mudancas.vencimento)[2] }
 }
 
 /**

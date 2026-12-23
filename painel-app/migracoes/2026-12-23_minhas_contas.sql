@@ -18,6 +18,8 @@ create table if not exists public.contas (
   anotacao        text not null default '',
   paga_em         date,
   veio_de         uuid references public.contas (id) on delete set null,
+  -- o dia do mês em que vence; a do dia 31 volta para o 31 depois de fevereiro
+  dia_do_vencimento smallint check (dia_do_vencimento between 1 and 31),
   criado_em       timestamptz not null default now()
 );
 

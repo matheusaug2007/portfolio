@@ -4163,9 +4163,6 @@ body:has(dialog[open]) {
   padding-left: 24px;
 }
 
-.minhas-pagas .linha {
-  min-height: 48px;
-}
 
 /* No Início, fica logo acima do cartão de visitas. O ícone vem antes do texto. */
 .minhas-chamada > span {

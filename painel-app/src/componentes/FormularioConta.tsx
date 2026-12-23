@@ -10,7 +10,7 @@ const ATALHOS: Atalho[] = [
   { rotulo: '30 dias', dias: 30 },
 ]
 
-export type CamposConta = Omit<Conta, 'id' | 'paga_em' | 'veio_de'>
+export type CamposConta = Omit<Conta, 'id' | 'paga_em' | 'veio_de' | 'dia_do_vencimento'>
 
 interface Props {
   inicial: CamposConta

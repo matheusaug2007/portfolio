@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import type { Acerto, Conta } from '../src/dados/tipos.ts'
-import { alternar, contaSeguinte, daSemana, historico, proximoVencimento, resumo } from '../src/lib/contas.ts'
+import { alternar, ajustarEdicao, contaSeguinte, daSemana, historico, proximoVencimento, resumo } from '../src/lib/contas.ts'
 
 const conta = (campos: Partial<Conta>): Conta => ({
   id: 'c1',
@@ -12,6 +12,7 @@ const conta = (campos: Partial<Conta>): Conta => ({
   anotacao: '',
   paga_em: null,
   veio_de: null,
+  dia_do_vencimento: Number((campos.vencimento ?? '2026-12-10').slice(8)),
   ...campos,
 })
 
@@ -49,6 +50,18 @@ describe('contaSeguinte', () => {
       paga_em: null,
       veio_de: 'original',
     })
+  })
+})
+
+describe('contaSeguinte ao longo dos meses', () => {
+  test('conta do dia 31 volta para o 31 depois de fevereiro', () => {
+    let atual = conta({ id: 'jan', vencimento: '2027-01-31', repete_todo_mes: true })
+    const datas = []
+    for (const id of ['fev', 'mar', 'abr']) {
+      atual = contaSeguinte(atual, id)
+      datas.push(atual.vencimento)
+    }
+    assert.deepEqual(datas, ['2027-02-28', '2027-03-31', '2027-04-30'])
   })
 })
 
@@ -148,5 +161,17 @@ describe('alternar', () => {
     const r = alternar(contas, 'luz', '2026-12-08', 'nova')
     assert.equal(r.criada, null)
     assert.equal(r.contas.length, 2)
+  })
+})
+
+describe('ajustarEdicao', () => {
+  const fevereiro = conta({ vencimento: '2027-02-28', dia_do_vencimento: 31, repete_todo_mes: true })
+
+  test('mudar só o valor mantém o dia guardado', () => {
+    assert.deepEqual(ajustarEdicao(fevereiro, { valor: 90, vencimento: '2027-02-28' }), { valor: 90, vencimento: '2027-02-28' })
+  })
+
+  test('mudar o vencimento muda o dia dos próximos meses', () => {
+    assert.deepEqual(ajustarEdicao(fevereiro, { vencimento: '2027-02-15' }), { vencimento: '2027-02-15', dia_do_vencimento: 15 })
   })
 })

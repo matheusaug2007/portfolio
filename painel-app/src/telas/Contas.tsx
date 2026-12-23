@@ -11,7 +11,7 @@ import { Numero } from '../componentes/Numero'
 import { useDados } from '../dados/Dados'
 import type { Conta } from '../dados/tipos'
 import { historico, resumo } from '../lib/contas'
-import { dataCurta, hoje, moeda, nomeDoMes, somarDias } from '../lib/formatos'
+import { hoje, moeda, nomeDoMes, somarDias } from '../lib/formatos'
 import { entrada } from '../lib/movimento'
 
 /** Minhas contas: o financeiro pessoal. Contas a pagar, acertos com pessoas e o que já foi pago. */
@@ -185,14 +185,11 @@ function Mes({ mes, total, contas }: { mes: string; total: number; contas: Conta
         <strong>{moeda(total)} pagos</strong>
       </button>
       <Expansivel aberto={aberto}>
-        <ul className="linhas minhas-pagas">
+        {/* As mesmas linhas da lista: tocar no círculo reabre uma conta paga por engano. */}
+        <ul className="lembretes minhas-pagas">
           {contas.map((conta) => (
-            <li key={conta.id} className="linha paga">
-              <div className="linha-texto">
-                <span>{conta.nome}</span>
-                <small>Paga em {dataCurta(conta.paga_em!)}</small>
-              </div>
-              <strong>{moeda(conta.valor)}</strong>
+            <li key={conta.id}>
+              <LinhaConta conta={conta} />
             </li>
           ))}
         </ul>

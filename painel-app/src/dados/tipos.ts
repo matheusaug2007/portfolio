@@ -110,6 +110,8 @@ export interface Conta {
   paga_em: string | null
   /** A conta paga que gerou esta, quando ela nasceu de uma que repete. */
   veio_de: string | null
+  /** O dia do mês em que ela vence (1 a 31). Guardado à parte para a do dia 31 não ficar no 28 depois de fevereiro. */
+  dia_do_vencimento: number
 }
 
 /** Dinheiro para acertar com uma pessoa. */
