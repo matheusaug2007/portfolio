@@ -2,6 +2,7 @@ import { User } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
+import { ChamadaContas } from '../componentes/ChamadaContas'
 import { ChamadaVisitas } from '../componentes/ChamadaVisitas'
 import { LinhaAgenda } from '../componentes/LinhaAgenda'
 import { Numero } from '../componentes/Numero'
@@ -62,6 +63,8 @@ export function Inicio() {
           </strong>
         </Link>
       </div>
+
+      <ChamadaContas />
 
       <ChamadaVisitas />
 

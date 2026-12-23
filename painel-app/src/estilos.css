@@ -4091,3 +4091,106 @@ body:has(dialog[open]) {
   color: var(--atraso);
   font-size: 13px;
 }
+
+/* ---------- Minhas contas ---------- */
+
+.minhas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 34px;
+}
+
+.minhas-numeros > div small {
+  font-size: 13px;
+}
+
+.minhas-valor {
+  flex: none;
+  margin-top: 6px;
+  font-weight: 600;
+}
+
+.lembrete.feito .minhas-valor {
+  color: var(--suave);
+}
+
+.minhas-repete {
+  margin-left: 6px;
+  vertical-align: -2px;
+}
+
+.minhas-abrir,
+.minhas-mes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  color: var(--suave);
+  font-size: 14px;
+  text-align: left;
+}
+
+.minhas-abrir svg,
+.minhas-mes svg {
+  flex: none;
+  transition: transform 0.2s;
+}
+
+.minhas-abrir[aria-expanded='true'] svg,
+.minhas-mes[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.minhas-mes {
+  color: var(--texto);
+  font-size: 15px;
+}
+
+.minhas-mes span {
+  margin-right: auto;
+}
+
+.minhas-mes strong {
+  font-weight: 600;
+}
+
+.minhas-meses li + li {
+  border-top: 1px solid var(--linha);
+}
+
+.minhas-pagas {
+  padding-left: 24px;
+}
+
+.minhas-pagas .linha {
+  min-height: 48px;
+}
+
+/* No Início, fica logo acima do cartão de visitas. O ícone vem antes do texto. */
+.minhas-chamada > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin-right: auto;
+}
+
+.minhas-chamada {
+  margin-bottom: 12px;
+  background: radial-gradient(100% 140% at 0% 0%, rgb(235 154 107 / 0.16), transparent 65%), var(--superficie);
+}
+
+.minhas-chamada .minhas-chamada-icone {
+  color: #eb9a6b;
+}
+
+@media (min-width: 1200px) {
+  .minhas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .minhas > section:last-child {
+    grid-column: 1 / -1;
+  }
+}
