@@ -8,9 +8,13 @@
   const $ = (id) => document.getElementById(id);
 
   // ═══ Horário: o clima da página ═══
+  // No modo animado a página nasce na noite (novo-antes.js) e o horário de verdade fica em horaReal.
   const HORAS = ['manha', 'tarde', 'entardecer', 'noite'];
+  let horaEscolhida = html.dataset.horaReal || html.dataset.hora, escolheu = false;
   $('mudarHora').addEventListener('click', () => {
-    html.dataset.hora = HORAS[(HORAS.indexOf(html.dataset.hora) + 1) % HORAS.length];
+    horaEscolhida = HORAS[(HORAS.indexOf(html.dataset.hora) + 1) % HORAS.length];
+    escolheu = true;
+    html.dataset.hora = horaEscolhida;
   });
 
   if (!html.classList.contains('anima')) return; // versão parada: nada mais a fazer
@@ -25,20 +29,28 @@
 
   // ═══ Cenas: onde cada uma começa (em telas), onde o menu pousa e o que o bonequinho diz ═══
   const CENAS = [
-    { id: 'abertura', ini: 0, fala: 'oi! desce aí.' },
-    { id: 'frase', ini: .5, fala: '' },
-    { id: 'senna', ini: 2, pouso: 1.15, fala: 'esse nasceu na faculdade!' },
-    { id: 'gestao', ini: 3.5, pouso: 1.05, fala: 'tudo no lugar!' },
-    { id: 'ore', ini: 5, pouso: 1.05, fala: 'feito pra minha igreja.' },
-    { id: 'convite', ini: 6.5, pouso: 1.2, fala: 'abre, abre!' },
-    { id: 'jogo', ini: 8.1, pouso: 1.05, fala: 'monta aí, eu publico!' },
-    { id: 'eu', ini: 9.7, pouso: 1, fala: 'sou eu, sem desenho.' },
+    { id: 'abertura', fala: 'oi! desce aí.' },
+    { id: 'frase', fala: '' },
+    { id: 'senna', pouso: 1.15, fala: 'esse nasceu na faculdade!' },
+    { id: 'gestao', pouso: 1.05, fala: 'tudo no lugar!' },
+    { id: 'ore', pouso: 1.05, fala: 'feito pra minha igreja.' },
+    { id: 'convite', pouso: 1.2, fala: 'abre, abre!' },
+    { id: 'jogo', pouso: 1.05, fala: 'monta aí, eu publico!' },
+    { id: 'eu', pouso: 1, fala: 'sou eu, sem desenho.' },
   ];
-  // no celular cada projeto tem dois tempos (o nome, depois o aparelho), então dura mais
-  const TEMPO = { deitado: [0, .5, 2, 3.5, 5, 6.5, 8.1, 9.7, 10.8], celular: [0, .5, 2, 4.25, 6.3, 8.35, 10.3, 12.25, 13.35] };
+  // o vídeo da abertura ocupa as primeiras telas; nos últimos 9% dele ele some em cima da abertura de verdade.
+  // EMENDA tem que cair onde os dois vídeos já estão parados no quadro final: o deitado para em 7,6 s
+  // dos 8,5 s (89,5%), o em pé em 7,0 s. Os reais entram em EMENDA - 1,5% (89,5%), já com tudo parado.
+  const VIDEO = 2.2, EMENDA = .91;
+  // começo de cada cena (e o fim da viagem), contando o vídeo antes delas.
+  // No celular cada projeto tem dois tempos (o nome, depois o aparelho), então dura mais.
+  const TEMPO = {
+    deitado: [0, .5, 2, 3.5, 5, 6.5, 8.1, 9.7, 10.8].map((t) => t + VIDEO),
+    celular: [0, .5, 2, 4.25, 6.3, 8.35, 10.3, 12.25, 13.35].map((t) => t + VIDEO),
+  };
   const ATRASO = .65; // quanto o aparelho espera o nome, no celular
-  let FIM = 10.8;
-  CENAS.forEach((c) => { c.el = $(c.id); c.dentro = c.el.querySelector('.dentro'); });
+  let FIM = TEMPO.deitado[CENAS.length];
+  CENAS.forEach((c, i) => { c.ini = TEMPO.deitado[i]; c.el = $(c.id); c.dentro = c.el.querySelector('.dentro'); });
   const cena = Object.fromEntries(CENAS.map((c) => [c.id, c]));
   const viagem = $('viagem');
   const letras = [...document.querySelectorAll('#nome b')];
@@ -148,24 +160,24 @@
   };
 
   const DESENHO = {
-    abertura(T) {
+    // a abertura já nasce montada (o vídeo termina nela); as letras só caem quando a pessoa rola
+    abertura(q) {
       letras.forEach((b, i) => {
-        const e = mola(faixa(entrada, i * .03, .5 + i * .03));
-        const c = Math.pow(faixa(T, .06 + ((i * 3) % 7) * .035, .75), 2);
-        por(b, 'translateY(' + ((1 - e) * 60 + c * 95) + 'svh) rotate(' + ((1 - e) * (i % 2 ? 24 : -24) + c * (i % 2 ? 48 : -38)) + 'deg)');
+        const c = Math.pow(faixa(q, .06 + ((i * 3) % 7) * .035, .75), 2);
+        por(b, 'translateY(' + c * 95 + 'svh) rotate(' + c * (i % 2 ? 48 : -38) + 'deg)');
       });
     },
-    frase(T) {
-      const e = faixa(T, .14, .95), t = vaivem(e);
-      const quica = mola(faixa(entrada, .5, 1));
-      const x = mix(sol.x, W / 2, t), y = mix(sol.y, tela / 2, t) - (1 - quica) * tela * .9;
+    // q conta do começo da frase; o sol (o ponto do nome) começa a crescer meia tela antes, ainda na abertura
+    frase(q) {
+      const e = faixa(q, -.36, .45), t = vaivem(e);
+      const x = mix(sol.x, W / 2, t), y = mix(sol.y, tela / 2, t);
       cena.frase.el.style.clipPath = 'circle(' + mix(sol.r, Math.hypot(W, H) * .75, e * t) + 'px at ' + x + 'px ' + y + 'px)';
       palavras.forEach((b, i) => {
-        const p = mola(faixa(T, .62 + i * .07, 1.02 + i * .07));
-        por(b, 'translateY(' + (1 - p) * 90 + '%) rotate(' + (1 - p) * (i % 2 ? 12 : -12) + 'deg)', faixa(T, .62 + i * .07, .8 + i * .07));
+        const p = mola(faixa(q, .12 + i * .07, .52 + i * .07));
+        por(b, 'translateY(' + (1 - p) * 90 + '%) rotate(' + (1 - p) * (i % 2 ? 12 : -12) + 'deg)', faixa(q, .12 + i * .07, .3 + i * .07));
       });
-      if (T > .6) ondaLetras.forEach((l, i) => {
-        const v = (Math.sin(T * 8 - i * .62) + 1) / 2;
+      if (q > .1) ondaLetras.forEach((l, i) => {
+        const v = (Math.sin(q * 8 - i * .62) + 1) / 2;
         l.style.fontVariationSettings = "'wght' " + Math.round(260 + v * 540) + ", 'wdth' " + Math.round(76 + v * 22);
       });
     },
@@ -236,7 +248,7 @@
   function desenhar(T) {
     CENAS.forEach((c, i) => {
       const prox = CENAS[i + 1];
-      const some = c.id === 'abertura' ? 1 : prox ? prox.ini + .62 : Infinity;
+      const some = c.id === 'abertura' ? prox.ini + .5 : prox ? prox.ini + .62 : Infinity;
       const aparece = c.id === 'abertura' || c.id === 'frase' || T > c.ini;
       const ver = aparece && T < some;
       if (c.ver !== ver) { c.ver = ver; c.el.style.visibility = ver ? 'visible' : 'hidden'; }
@@ -244,8 +256,8 @@
       if (ENTRADAS[c.id]) {
         const t = faixa(T, c.ini, c.ini + .6);
         c.el.style.clipPath = t < 1 ? ENTRADAS[c.id](t) : 'none';
-        DESENHO[c.id](T - c.ini, c);
-      } else DESENHO[c.id](T, c);
+      }
+      DESENHO[c.id](T - c.ini, c);
       // quem está saindo recua enquanto a próxima cobre
       if (prox && i > 0) { const s = faixa(T, prox.ini, prox.ini + .6); c.dentro.style.transform = s ? 'translateY(' + s * -12 + 'svh) scale(' + (1 - s * .06) + ')' : 'none'; }
     });
@@ -279,10 +291,12 @@
       const r = vaga.getBoundingClientRect();
       return { id: 'bora', x: r.left + r.width / 2, y: r.bottom + 2, h: r.height, preso: true };
     }
-    const c = CENAS.filter((k) => T >= k.ini + (k.ini > 1 ? .22 : 0)).pop();
+    // durante o vídeo (ou num quique da rolagem acima do topo) nenhuma cena começou: fica na abertura
+    const c = CENAS.filter((k, i) => T >= k.ini + (i > 1 ? .22 : 0)).pop() || CENAS[0];
     const subir = c.id === 'eu' ? Math.max(0, rolado - FIM * tela) : 0;
     const base = tela * .985 - subir;
-    if (c.id === 'abertura') return { id: 'abertura', x: W * (deitado ? .865 : .71), y: base, h: Math.min(base - peNome - 22, tela * .5) }; // embaixo do nome, à direita
+    // embaixo do nome, à direita. Medido pela janela inteira (com a barra de rolagem), como o vídeo da abertura
+    if (c.id === 'abertura') return { id: 'abertura', x: window.innerWidth * (deitado ? .865 : .71), y: base, h: Math.min(base - peNome - 22, tela * .5) };
     if (c.id === 'frase') return { id: 'frase', x: W * (deitado ? .85 : .8), y: base, h: tela * (deitado ? .6 : .27) };
     const esquerda = c.id === 'gestao' || c.id === 'convite';
     if (deitado) return { id: c.id, x: W * (esquerda ? .075 : .925), y: base, h: tela * .36 };
@@ -324,9 +338,9 @@
     const pulo = Math.abs(Math.sin(agora / 105)) * passo * b.h * .13;
     boneco.style.setProperty('--sombra', 1 - passo);
     const larg = (b.h * figura.naturalWidth) / (figura.naturalHeight || 1);
-    const y = b.y - pulo - (1 - mola(faixa(entrada, .55, 1))) * tela * .9;
+    const y = b.y - pulo;
     const tomba = Math.max(-14, Math.min(14, b.vx * 16));
-    boneco.style.opacity = figura.complete ? 1 : 0;
+    boneco.style.opacity = figura.complete ? reais : 0; // durante o vídeo ele fica escondido (já está dentro do vídeo)
     boneco.style.transform = 'translate(' + b.x + 'px,' + y + 'px) rotate(' + tomba + 'deg) scale(' + b.h / 600 + ') translate(-50%,-100%)';
     const fw = fala.offsetWidth, emCima = a.id === 'eu'; // ao lado da foto, o balão fica sobre a cabeça
     const fx = emCima ? b.x - fw / 2 : b.x > W * .45 ? b.x - larg * .42 - fw : b.x + larg * .42;
@@ -334,17 +348,108 @@
     return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.h - b.h) > .4 || Math.abs(b.vx) > .002 || (a.preso && !colado);
   }
 
+  // ═══ Vídeo da abertura: a rolagem passa o vídeo (ele nunca toca sozinho) ═══
+  // Um vídeo por formato de janela: deitada (largura ≥ altura) ou em pé. Só o do formato atual é baixado;
+  // se a janela muda de formato (girar o celular, redimensionar), troca o vídeo e mantém o ponto da rolagem.
+  // Sem vídeo (economia de dados, erro ou ainda carregando) ficam as imagens: o pôster passando para o quadro final.
+  const filme = $('filme'), dica = filme.querySelector('.filme-dica'), menu = document.querySelector('.menu');
+  const VIDEOS = { deitado: 'imagens/novo/abertura', 'em-pe': 'imagens/novo/abertura-celular' };
+  const formatoJanela = () => (window.innerWidth >= window.innerHeight ? 'deitado' : 'em-pe');
+  let video = null, formatoVideo = '', reserva = null, progresso = 0, emenda = -1, reais = 0;
+  let falhou = !!(navigator.connection && navigator.connection.saveData); // economia de dados: só as imagens
+
+  function buscar() { // pula para o quadro do progresso, sem empilhar pulos enquanto um ainda está acontecendo
+    if (!video || video.readyState < 1 || !video.duration || video.seeking) return;
+    const alvo = progresso * video.duration; // a duração vem do próprio vídeo
+    if (Math.abs(video.currentTime - alvo) > .04) video.currentTime = alvo;
+    else if (video.readyState >= 2 && !filme.classList.contains('pronto')) { filme.classList.add('pronto'); acordar(); } // só aparece já no quadro certo
+  }
+
+  function trocarVideo(formato) {
+    if (video) { video.removeAttribute('src'); video.load(); video.remove(); } // para de baixar o do outro formato
+    filme.classList.remove('pronto');
+    formatoVideo = formato;
+    const v = document.createElement('video');
+    v.muted = v.defaultMuted = v.playsInline = true;
+    v.setAttribute('muted', '');
+    v.setAttribute('playsinline', '');
+    v.setAttribute('aria-hidden', 'true');
+    v.disablePictureInPicture = true;
+    v.preload = 'auto';
+    v.poster = VIDEOS[formato] + '-poster.jpg';
+    v.addEventListener('loadedmetadata', () => {
+      if (v !== video) return;
+      // o Safari do iPhone só desenha quadros depois de um play: toca e pausa na hora
+      const tocou = v.play();
+      if (tocou) tocou.then(() => { v.pause(); buscar(); }, () => {});
+      buscar();
+    });
+    v.addEventListener('loadeddata', () => { if (v === video) buscar(); });
+    v.addEventListener('seeked', () => { if (v === video) buscar(); });
+    v.addEventListener('error', () => {
+      if (v !== video) return;
+      filme.classList.remove('pronto');
+      v.remove();
+      video = null;
+      falhou = true;
+      acordar();
+    });
+    v.src = VIDEOS[formato] + '.mp4';
+    video = v;
+    filme.insertBefore(v, dica); // por cima das imagens de reserva, por baixo da dica
+  }
+
+  function desenharFilme(T) {
+    // e: o vídeo some nos últimos 9%. r: menu, bonequinho e fala reais (que ficam por cima do vídeo) entram
+    // logo antes, ainda com o vídeo inteiro embaixo mostrando as cópias deles no mesmo lugar. Se os dois
+    // ficassem meio transparentes ao mesmo tempo, a soma escureceria no meio da emenda.
+    const p = lim(T / VIDEO), e = faixa(p, EMENDA, 1), r = faixa(p, EMENDA - .015, EMENDA);
+    if (e !== emenda || r !== reais) { // antes da emenda eles ficam invisíveis e sem clique (estão dentro do vídeo)
+      emenda = e;
+      reais = r;
+      filme.style.visibility = p < 1 ? '' : 'hidden';
+      filme.style.opacity = 1 - e;
+      menu.style.opacity = r;
+      menu.style.visibility = r > 0 ? 'visible' : 'hidden';
+      html.style.setProperty('--emenda', r);
+    }
+    if (p >= 1) return; // passou do vídeo: nada a fazer (nem trocar de formato, que só baixaria à toa)
+    const formato = formatoJanela();
+    if (html.dataset.video !== formato) html.dataset.video = formato; // pôster e quadro final do formato
+    if (!falhou && formato !== formatoVideo) trocarVideo(formato);
+    dica.style.opacity = .8 * (1 - faixa(T, .01, .12)); // some assim que a pessoa começa a rolar
+    progresso = p;
+    buscar();
+    const semVideo = !video || !filme.classList.contains('pronto');
+    if (semVideo && p > 0 && !reserva) {
+      reserva = document.createElement('div');
+      reserva.className = 'filme-fim';
+      filme.prepend(reserva);
+    }
+    if (reserva) reserva.style.opacity = semVideo ? lim(p / EMENDA) : 0;
+  }
+
+  // Clima: noite durante o vídeo e a abertura (o vídeo termina na noite); na frase, o horário de verdade.
+  // Quem escolheu um horário no menu vê a escolha logo depois da emenda.
+  function clima(T) {
+    const hora = T < cena.frase.ini && !(escolheu && T >= VIDEO) ? 'noite' : horaEscolhida;
+    if (html.dataset.hora !== hora) html.dataset.hora = hora;
+  }
+
   // ═══ Relógio do desenho: roda só enquanto algo se mexe ═══
-  let entrada = 0, inicio = 0, T = 0, ultimo = 0, rodando = false;
+  let T = 0, ultimo = 0, rodando = false, comecou = false;
+  // o quique da rolagem no topo (iPhone) deixa o scrollY negativo: nunca abaixo de zero
+  const rolagem = () => Math.max(0, window.scrollY);
   function quadro(agora) {
     const dt = Math.min(.05, Math.max(.001, (agora - ultimo) / 1000)); // o primeiro quadro pode vir "antes" do agora
     ultimo = agora;
-    const rolado = window.scrollY, alvo = Math.min(FIM, rolado / tela);
+    const rolado = rolagem(), alvo = Math.min(FIM, rolado / tela);
     T = Math.abs(alvo - T) < .0006 ? alvo : mix(T, alvo, 1 - Math.exp(-dt * 9));
-    if (entrada < 1) { inicio = inicio || agora; entrada = lim((agora - inicio) / 1700); }
+    clima(T);
+    desenharFilme(T);
     desenhar(T);
     const andando = moverBoneco(T, rolado, dt, agora);
-    if (T !== alvo || entrada < 1 || andando) requestAnimationFrame(quadro);
+    if (T !== alvo || andando) requestAnimationFrame(quadro);
     else rodando = false;
   }
   function acordar() {
@@ -361,11 +466,11 @@
     acordar();
   });
 
-  // ═══ Menu: pousa na cena já montada ═══
+  // ═══ Menu: pousa na cena já montada; a marca volta ao topo de verdade (começo do vídeo) ═══
   document.querySelectorAll('.menu a').forEach((a) => a.addEventListener('click', (e) => {
     const c = cena[a.hash.slice(1)];
     e.preventDefault();
-    const topo = c ? (c.ini + (c.pouso || 0) + (deitado || c.id === 'eu' ? 0 : .25)) * tela : $('bora').offsetTop;
+    const topo = a.hash === '#abertura' ? 0 : c ? (c.ini + (c.pouso || 0) + (deitado || c.id === 'eu' ? 0 : .25)) * tela : $('bora').offsetTop;
     window.scrollTo({ top: topo, behavior: 'smooth' });
   }));
 
@@ -403,8 +508,17 @@
     }
   }).observe($('quoteStatus'), { childList: true, characterData: true, subtree: true });
 
-  // espera a fonte (no máximo 1,2 s) para medir o nome já no tamanho certo
-  const comecar = () => { medir(); acordar(); };
+  // antes de medir (esperando a fonte), já deixa o vídeo, o menu e o clima certos para onde a página abriu
+  desenharFilme(rolagem() / window.innerHeight);
+  clima(rolagem() / window.innerHeight);
+
+  // espera a fonte (no máximo 1,2 s) para medir o nome já no tamanho certo.
+  // Na primeira vez, o desenho já nasce no ponto da rolagem (página aberta rolada: âncora, voltar do navegador).
+  const comecar = () => {
+    medir();
+    if (!comecou) { comecou = true; T = Math.min(FIM, rolagem() / tela); }
+    acordar();
+  };
   Promise.race([document.fonts.load("800 100px 'Bricolage Grotesque'"), new Promise((r) => setTimeout(r, 1200))]).then(comecar, comecar);
   window.addEventListener('load', () => document.fonts.ready.then(comecar));
 })();
