@@ -2544,6 +2544,20 @@ body:has(dialog[open]) {
   text-decoration: line-through;
 }
 
+.lembrete-periodo {
+  display: grid;
+  gap: 8px;
+}
+
+.lembrete-periodo > span {
+  color: var(--suave);
+  font-size: 13px;
+}
+
+.lembrete-periodo > span + .seletor-data + span {
+  margin-top: 6px;
+}
+
 .lembrete-campos {
   display: grid;
   grid-template-columns: minmax(0, 130px) minmax(0, 1fr);

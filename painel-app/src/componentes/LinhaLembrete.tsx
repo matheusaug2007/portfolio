@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useDados } from '../dados/Dados'
 import type { Lembrete } from '../dados/tipos'
 import { porExtenso } from '../lib/formatos'
+import { textoDoPeriodo } from '../lib/periodo'
 import { useAvisar } from './Avisos'
 import { Expansivel } from './Expansivel'
 import { FormularioLembrete } from './FormularioLembrete'
@@ -15,7 +16,8 @@ export function LinhaLembrete({ lembrete }: { lembrete: Lembrete }) {
 
   const projeto = trabalhos.find((t) => t.id === lembrete.trabalho_id)?.nome
   const tipo = tiposLembrete.find((t) => t.id === lembrete.tipo_id)
-  const detalhe = [tipo?.nome, lembrete.horario, projeto].filter(Boolean).join(' · ')
+  const periodo = lembrete.ultimo_dia ? textoDoPeriodo(lembrete.data, lembrete.ultimo_dia) : null
+  const detalhe = [tipo?.nome, periodo, lembrete.horario, projeto].filter(Boolean).join(' · ')
 
   function apagar() {
     const { id, ...guardado } = lembrete
@@ -53,10 +55,10 @@ export function LinhaLembrete({ lembrete }: { lembrete: Lembrete }) {
         <FormularioLembrete
           inicial={lembrete}
           aoApagar={apagar}
-          aoSalvar={({ titulo, data, horario, anotacao, trabalho_id, tipo_id }) => {
-            atualizarLembrete(lembrete.id, { titulo, data, horario, anotacao, trabalho_id, tipo_id })
+          aoSalvar={({ titulo, data, ultimo_dia, horario, anotacao, trabalho_id, tipo_id }) => {
+            atualizarLembrete(lembrete.id, { titulo, data, ultimo_dia, horario, anotacao, trabalho_id, tipo_id })
             setEditando(false)
-            avisar(data === lembrete.data ? 'Lembrete salvo' : `Lembrete movido para ${porExtenso(data)}`)
+            avisar(data === lembrete.data || ultimo_dia ? 'Lembrete salvo' : `Lembrete movido para ${porExtenso(data)}`)
           }}
         />
       </Expansivel>

@@ -376,11 +376,20 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
       criarLembrete(dados) {
         const lembrete = { ...dados, id: novoId() }
         mudar({ lembretes: [...atual.current.lembretes, lembrete] })
-        gravar(() => supabase.from('lembretes').insert(lembrete))
+        // Lembrete de um dia não manda "ultimo_dia": funciona mesmo antes do SQL da coluna rodar.
+        const { ultimo_dia, ...linha } = lembrete
+        const fila: Record<string, unknown> = ultimo_dia ? { ...linha, ultimo_dia } : linha
+        gravar(() => supabase.from('lembretes').insert(fila))
       },
       atualizarLembrete(id, mudancas) {
+        const antes = atual.current.lembretes.find((l) => l.id === id)
         mudar({ lembretes: trocar(atual.current.lembretes, id, mudancas) })
-        gravar(() => supabase.from('lembretes').update(mudancas).eq('id', id))
+        // Mesma ideia: "ultimo_dia" só vai quando a edição mexe nele e há período agora ou antes.
+        // (Marcar como feito não mexe: o período continua.)
+        const { ultimo_dia, ...resto } = mudancas
+        const mexeu = 'ultimo_dia' in mudancas && (ultimo_dia || antes?.ultimo_dia)
+        const enviar: Record<string, unknown> = mexeu ? { ...resto, ultimo_dia: ultimo_dia ?? null } : resto
+        gravar(() => supabase.from('lembretes').update(enviar).eq('id', id))
       },
       apagarLembrete(id) {
         mudar({ lembretes: atual.current.lembretes.filter((l) => l.id !== id) })
