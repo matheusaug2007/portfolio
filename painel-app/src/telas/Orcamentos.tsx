@@ -6,8 +6,19 @@ import { Seletor } from '../componentes/Seletor'
 import { useDados } from '../dados/Dados'
 import { SITUACOES, type Situacao } from '../dados/tipos'
 import { useCelular } from '../lib/celular'
-import { diaDoPedido } from '../lib/formatos'
+import { diaDoPedido, espera } from '../lib/formatos'
 import { entrada } from '../lib/movimento'
+
+/** Nos novos, mostra há quanto tempo a pessoa espera; com 2 dias ou mais, em destaque. */
+function Quando({ recebido, novo }: { recebido: string; novo: boolean }) {
+  const { dias, parado } = espera(recebido)
+  if (!novo) return <time dateTime={recebido}>{diaDoPedido(recebido)}</time>
+  return (
+    <time dateTime={recebido} className={parado ? 'parado' : undefined} title={`Pedido em ${diaDoPedido(recebido)}`}>
+      {dias === 0 ? 'hoje' : dias === 1 ? 'ontem' : `há ${dias} dias`}
+    </time>
+  )
+}
 
 const PLURAL: Record<Situacao, string> = {
   novo: 'Novos',
@@ -52,7 +63,7 @@ export function Orcamentos() {
           <motion.li key={pedido.id} variants={entrada} custom={i} initial="fora" animate="dentro">
             <Link to={`/orcamentos/${pedido.id}`}>
               <strong>{pedido.nome}</strong>
-              <time dateTime={pedido.recebido_em}>{diaDoPedido(pedido.recebido_em)}</time>
+              <Quando recebido={pedido.recebido_em} novo={pedido.situacao === 'novo'} />
               <p>{pedido.mensagem}</p>
             </Link>
           </motion.li>

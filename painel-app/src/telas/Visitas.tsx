@@ -1,11 +1,12 @@
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState } from 'react'
+import { Copiar } from '../componentes/Copiar'
 import { useSearchParams } from 'react-router'
 import { Numero } from '../componentes/Numero'
 import { useVisitas } from '../dados/visitas'
 import { entrada, MOLA_ABA } from '../lib/movimento'
-import { PERIODOS, resumir, type Barra, type Fatia } from '../lib/visitas'
+import { linkRastreavel, PERIODOS, resumir, type Barra, type Fatia } from '../lib/visitas'
 
 const pessoas = (n: number) => (n === 1 ? '1 pessoa' : `${n} pessoas`)
 
@@ -50,6 +51,9 @@ export function Visitas() {
           <p className="vazio-linha">
             A contagem começou agora. Quando alguém entrar no seu site, aparece aqui. As suas visitas não contam.
           </p>
+          <div className="vis-grade">
+            <SeusLinks ordem={0} />
+          </div>
         </div>
       )}
 
@@ -115,6 +119,9 @@ function Conteudo({ resumo, periodo }: { resumo: ReturnType<typeof resumir>; per
 
         <Cartao titulo="De onde vieram" ordem={1}>
           <Ranking fatias={resumo.origens} />
+          {resumo.origens.some((o) => o.chamaram) && (
+            <p className="vis-nota">"Chamaram" são as pessoas daquela origem que falaram com você.</p>
+          )}
         </Cartao>
 
         <Cartao titulo="Projetos que mais clicaram" ordem={2}>
@@ -153,8 +160,47 @@ function Conteudo({ resumo, periodo }: { resumo: ReturnType<typeof resumir>; per
               : `${pessoas(resumo.voltaram)} ${resumo.voltaram === 1 ? 'voltou' : 'voltaram'} em outro dia.`}
           </p>
         </Cartao>
+
+        <SeusLinks ordem={5} />
       </div>
     </>
+  )
+}
+
+const ATALHOS = ['Instagram', 'LinkedIn', 'WhatsApp', 'Currículo', 'Cartão de visita', 'QR code']
+
+/** Um link do site para cada lugar onde você divulga: quem entra por ele aparece com esse nome em "De onde vieram". */
+function SeusLinks({ ordem }: { ordem: number }) {
+  const [nome, setNome] = useState('')
+  const link = linkRastreavel(nome)
+
+  return (
+    <Cartao titulo="Seus links" ordem={ordem} largo>
+      <p className="vis-nota">
+        Use um link para cada lugar onde você divulga o site. Quem entrar por ele aparece com esse nome em "De onde vieram".
+      </p>
+      <input
+        className="campo"
+        value={nome}
+        onChange={(e) => setNome(e.target.value)}
+        placeholder="Onde vai usar? Ex.: bio do Instagram"
+        aria-label="Onde vai usar o link"
+        maxLength={40}
+      />
+      <div className="vis-atalhos" role="group" aria-label="Sugestões">
+        {ATALHOS.map((a) => (
+          <button key={a} type="button" aria-pressed={nome === a} onClick={() => setNome(a)}>
+            {a}
+          </button>
+        ))}
+      </div>
+      {link && (
+        <div className="vis-link">
+          <code>{link}</code>
+          <Copiar texto={link} nome="link" />
+        </div>
+      )}
+    </Cartao>
   )
 }
 
@@ -207,7 +253,10 @@ function Ranking({ fatias }: { fatias: Fatia[] }) {
         <li key={f.nome}>
           <span className="vis-linha-topo">
             <span>{f.nome}</span>
-            <strong>{f.pessoas}</strong>
+            <span>
+              <strong>{f.pessoas}</strong>
+              {!!f.chamaram && <small className="vis-chamaram">{f.chamaram} {f.chamaram === 1 ? 'chamou' : 'chamaram'}</small>}
+            </span>
           </span>
           <Trilho parte={f.pessoas / maior} />
         </li>

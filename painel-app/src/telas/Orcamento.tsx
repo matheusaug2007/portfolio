@@ -8,7 +8,7 @@ import { Escolhas } from '../componentes/Escolhas'
 import { useDados } from '../dados/Dados'
 import { NOME_SITUACAO, type Pedido } from '../dados/tipos'
 import { lerTelefone, linkEmail, primeiroNome } from '../lib/contato'
-import { diaDoPedido } from '../lib/formatos'
+import { diaDoPedido, espera } from '../lib/formatos'
 
 export function Orcamento() {
   const { id } = useParams()
@@ -58,7 +58,10 @@ function Detalhes({ pedido }: { pedido: Pedido }) {
 
       <div className="titulo-projeto">
         <h1>{pedido.nome}</h1>
-        <p className="vazio-linha">Pedido em {diaDoPedido(pedido.recebido_em)}</p>
+        <p className="vazio-linha">
+          Pedido em {diaDoPedido(pedido.recebido_em)}
+          {pedido.situacao === 'novo' && espera(pedido.recebido_em).dias > 0 && ` · ${espera(pedido.recebido_em).texto}`}
+        </p>
         {/* "Fechado" é marcado sozinho ao virar projeto. */}
         <Escolhas
           nome="Situação"

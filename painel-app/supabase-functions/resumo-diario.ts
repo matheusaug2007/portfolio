@@ -95,7 +95,7 @@ async function visitasDeOntem(hoje: string): Promise<Resumo['visitas']> {
     return null
   }
 
-  const pessoas = (filtro: (v: (typeof data)[number]) => boolean) => new Set(data.filter(filtro).map((v) => v.visitante)).size
+  const pessoas = (filtro: (v: NonNullable<typeof data>[number]) => boolean) => new Set(data.filter(filtro).map((v) => v.visitante)).size
   const total = pessoas(() => true)
   if (total === 0) return { titulo: 'Ninguém entrou ontem', detalhe: 'Que tal compartilhar o link hoje?' }
 
@@ -178,7 +178,7 @@ async function montarResumo(): Promise<Resumo> {
   const [trabalhos, cobrancas, pedidos, verificacoes] = await Promise.all([
     supabase.from('trabalhos').select('id, nome, status, prazo, proximo_passo, monitorar').order('posicao'),
     supabase.from('cobrancas').select('trabalho_id, valor, vencimento').is('pago_em', null).order('vencimento'),
-    supabase.from('pedidos_orcamento').select('id, nome, contato').eq('situacao', 'novo').neq('nome', '').order('recebido_em'),
+    supabase.from('pedidos_orcamento').select('id, nome, contato, recebido_em').eq('situacao', 'novo').neq('nome', '').order('recebido_em'),
     supabase.from('verificacoes').select('trabalho_id, tipo, estado'),
   ])
   // Com uma consulta falhando, é melhor não mandar nada do que dizer que está tudo em dia.
@@ -203,10 +203,24 @@ async function montarResumo(): Promise<Resumo> {
     .filter((t) => t.dias <= 7)
     .sort((a, b) => a.dias - b.dias)
   const lembretes = await lembretesAbertos(hoje)
+  // Orçamento novo e há quanto tempo espera. Com 2 dias ou mais, está parado: vai para o topo.
+  const esperando = pedidos.data!.map((p) => {
+    const dia = new Intl.DateTimeFormat('en-CA', { timeZone: FUSO }).format(new Date(p.recebido_em))
+    const dias = Math.max(0, diasEntre(dia, hoje))
+    const espera = dias === 0 ? 'Chegou hoje.' : dias === 1 ? 'Esperando desde ontem.' : `Esperando há ${dias} dias.`
+    return { ...p, dias, parado: dias >= 2, detalhe: `${p.contato} · ${espera}` }
+  })
   const pessoais = await financeiroPessoal(hoje)
 
   // O que resolver hoje, do mais urgente para o menos.
   const pendencias: Pendencia[] = [
+    ...esperando
+      .filter((p) => p.parado)
+      .map((p) => ({
+        tipo: 'Orçamento parado', cor: '#6d3fd9', titulo: p.nome,
+        detalhe: p.detalhe, link: `${PAINEL}#/orcamentos/${p.id}`,
+        acao: `responder ${p.nome}, que espera há ${p.dias} dias`,
+      })),
     ...monitorados
       .filter((t) => comErro(t.id, 'site'))
       .map((t) => ({
@@ -264,9 +278,9 @@ async function montarResumo(): Promise<Resumo> {
         link: `${PAINEL}#/calendario`,
         acao: `cuidar do prazo de ${t.projeto}`,
       })),
-    ...pedidos.data!.map((p) => ({
+    ...esperando.filter((p) => !p.parado).map((p) => ({
       tipo: 'Orçamento sem resposta', cor: '#6d3fd9', titulo: p.nome,
-      detalhe: p.contato, link: `${PAINEL}#/orcamentos/${p.id}`,
+      detalhe: p.detalhe, link: `${PAINEL}#/orcamentos/${p.id}`,
       acao: `responder ${p.nome}`,
     })),
   ]
