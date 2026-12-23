@@ -127,12 +127,15 @@
   // vindo do "Monte o seu site": já sabemos o tipo e os recursos; falta o prazo
   window.addEventListener('orcamento:preencher', (e) => {
     const d = e.detail || {};
-    respostas.tipo = conta.TIPOS.some((t) => t.id === d.tipo) ? d.tipo : 'outro';
-    respostas.temSite = respostas.temSite || 'nao';
-    respostas.recursos = (d.recursos || []).filter((id) => conta.RECURSOS.some((r) => r.id === id));
-    respostas.prazo = null;
-    passo = PASSOS.findIndex((p) => p.chave === 'prazo');
-    contato = false;
+    // sem tipo (tocou "Quero um assim" sem jogar): a conversa segue de onde está
+    if (d.tipo) {
+      respostas.tipo = conta.TIPOS.some((t) => t.id === d.tipo) ? d.tipo : 'outro';
+      respostas.temSite = respostas.temSite || 'nao';
+      respostas.recursos = (d.recursos || []).filter((id) => conta.RECURSOS.some((r) => r.id === id));
+      respostas.prazo = null;
+      passo = PASSOS.findIndex((p) => p.chave === 'prazo');
+      contato = false;
+    }
     bora.scrollIntoView({ behavior: 'smooth' });
     setTimeout(() => desenhar(true), 900);
   });

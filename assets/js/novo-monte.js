@@ -215,12 +215,18 @@
   voltar.addEventListener('click', () => { passo = Math.max(0, passo - 1); mostrar(); });
   seguir.addEventListener('click', () => { if (!seguir.disabled) { passo++; mostrar(); } });
 
-  // ═══ Do brinquedo ao pedido: preenche "Sua ideia" e leva ao formulário ═══
+  // ═══ Do brinquedo ao pedido: começa a conversa do orçamento já preenchida ═══
+  // (orcamento-conversa.js). Se ela não estiver na página, preenche "Sua ideia" e leva ao formulário.
   function pedir() {
     const pedido = $('pedido');
     if (pedido && tipo) {
       const lista = ORDEM.filter((b) => escolhidos.has(b)).map((b) => (b === 'whats' ? 'WhatsApp' : nomeBloco(b).toLowerCase()));
       pedido.value = 'Quero um site para ' + tipo.nome.toLowerCase() + ' com ' + lista.slice(0, -1).join(', ') + (lista.length > 1 ? ' e ' : '') + lista.slice(-1) + '. Estilo: ' + paleta.nome.toLowerCase() + '.';
+    }
+    if ($('bora').classList.contains('com-conversa')) {
+      const recursos = tipo ? ORDEM.filter((b) => b !== 'topo' && escolhidos.has(b)) : [];
+      window.dispatchEvent(new CustomEvent('orcamento:preencher', { detail: { tipo: tipo ? tipo.id : null, recursos } }));
+      return;
     }
     $('bora').scrollIntoView({ behavior: 'smooth' });
     setTimeout(() => { const nome = document.querySelector('#quoteForm [name="nome"]'); if (nome && !nome.value) nome.focus({ preventScroll: true }); }, 1100);
