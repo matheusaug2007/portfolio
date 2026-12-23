@@ -1,4 +1,4 @@
-import { Bell, CircleDollarSign, CornerDownRight, Flag } from 'lucide-react'
+import { Bell, CircleDollarSign, CornerDownRight, Flag, HandCoins, Wallet } from 'lucide-react'
 import { Link } from 'react-router'
 import { useDados } from '../dados/Dados'
 import type { Item } from '../lib/agenda'
@@ -10,6 +10,8 @@ const MARCAS = {
   prazo: { Icone: Flag, nome: 'Prazo' },
   cobranca: { Icone: CircleDollarSign, nome: 'Cobrança' },
   lembrete: { Icone: Bell, nome: 'Lembrete' },
+  conta: { Icone: Wallet, nome: 'Conta' },
+  acerto: { Icone: HandCoins, nome: 'Acerto' },
 }
 
 export function LinhaAgenda({ item }: { item: Item }) {
