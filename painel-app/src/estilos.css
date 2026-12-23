@@ -4114,6 +4114,20 @@ body:has(dialog[open]) {
   color: var(--suave);
 }
 
+/* Aviso de que as contas não carregaram. */
+.minhas-erro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 24px;
+  padding: 14px 18px;
+  border: 1px solid var(--atraso);
+  border-radius: 14px;
+  color: var(--atraso);
+}
+
 .minhas-apagar {
   display: grid;
   place-content: center;

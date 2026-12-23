@@ -16,7 +16,7 @@ import { entrada } from '../lib/movimento'
 
 /** Minhas contas: o financeiro pessoal. Contas a pagar, acertos com pessoas e o que já foi pago. */
 export function TelaContas() {
-  const { contas, acertos, criarConta, criarAcerto } = useDados()
+  const { contas, acertos, contasFalhou, recarregar, criarConta, criarAcerto } = useDados()
   const avisar = useAvisar()
   const [novaConta, setNovaConta] = useState(false)
   const [novoAcerto, setNovoAcerto] = useState(false)
@@ -54,11 +54,22 @@ export function TelaContas() {
         <h1>Minhas contas</h1>
       </header>
 
-      <div className="numeros minhas-numeros">
-        {numero('A pagar este mês', aPagar, atrasadas === 0 ? undefined : atrasadas === 1 ? '1 atrasada' : `${atrasadas} atrasadas`)}
-        {euDevo > 0 && numero('Eu devo', euDevo)}
-        {meDevem > 0 && numero('Me devem', meDevem)}
-      </div>
+      {contasFalhou && (
+        <div className="minhas-erro" role="alert">
+          <span>Não deu para carregar as contas e os acertos. O que aparece aqui pode estar desatualizado.</span>
+          <button type="button" className="texto-botao" onClick={recarregar}>
+            Tentar de novo
+          </button>
+        </div>
+      )}
+
+      {!(contasFalhou && contas.length === 0 && acertos.length === 0) && (
+        <div className="numeros minhas-numeros">
+          {numero('A pagar este mês', aPagar, atrasadas === 0 ? undefined : atrasadas === 1 ? '1 atrasada' : `${atrasadas} atrasadas`)}
+          {euDevo > 0 && numero('Eu devo', euDevo)}
+          {meDevem > 0 && numero('Me devem', meDevem)}
+        </div>
+      )}
 
       <div className="minhas">
         <section className="bloco">
@@ -86,7 +97,7 @@ export function TelaContas() {
             />
           </Expansivel>
 
-          {abertas.length === 0 && !novaConta && (
+          {abertas.length === 0 && !novaConta && !contasFalhou && (
             <p className="vazio-linha">{contas.length === 0 ? 'Nenhuma conta anotada' : 'Tudo pago'}</p>
           )}
 
@@ -124,7 +135,7 @@ export function TelaContas() {
             />
           </Expansivel>
 
-          {emAberto.length === 0 && !novoAcerto && <p className="vazio-linha">Nenhum acerto em aberto</p>}
+          {emAberto.length === 0 && !novoAcerto && !contasFalhou && <p className="vazio-linha">Nenhum acerto em aberto</p>}
 
           <ul className="lembretes">
             {emAberto.map((acerto, i) => (
@@ -162,7 +173,7 @@ export function TelaContas() {
           <header className="bloco-topo">
             <h2>Histórico</h2>
           </header>
-          {meses.length === 0 && <p className="vazio-linha">As contas pagas aparecem aqui, mês a mês</p>}
+          {meses.length === 0 && !contasFalhou && <p className="vazio-linha">As contas pagas aparecem aqui, mês a mês</p>}
           <ul className="minhas-meses">
             {meses.map((mes) => (
               <li key={mes.mes}>
