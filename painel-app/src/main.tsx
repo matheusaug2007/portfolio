@@ -14,6 +14,7 @@ import { ProvedorPerfil } from './perfil/Perfil'
 import { ProvedorPortfolio } from './portfolio/Portfolio'
 import { TelaCalendario } from './telas/Calendario'
 import { Conta } from './telas/Conta'
+import { TelaContas } from './telas/Contas'
 import { Entrar } from './telas/Entrar'
 import { FormularioProjeto } from './telas/FormularioProjeto'
 import { Inicio } from './telas/Inicio'
@@ -68,6 +69,7 @@ const roteador = createHashRouter([
           { index: true, element: <Inicio /> },
           { path: 'projetos', element: <Projetos /> },
           { path: 'calendario', element: <TelaCalendario /> },
+          { path: 'contas', element: <TelaContas /> },
           { path: 'orcamentos', element: <Orcamentos /> },
           { path: 'orcamentos/:id', element: <Orcamento /> },
           { path: 'portfolio', element: <TelaPortfolio /> },

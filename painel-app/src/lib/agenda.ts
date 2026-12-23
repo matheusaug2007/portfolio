@@ -1,13 +1,13 @@
-import type { Cobranca, Lembrete, Trabalho } from '../dados/tipos'
+import type { Acerto, Cobranca, Conta, Lembrete, Trabalho } from '../dados/tipos'
 import { diasAte } from './formatos'
 
 export interface Item {
   chave: string
   /** Para onde o toque leva. */
   destino: string
-  tipo: 'passo' | 'prazo' | 'cobranca' | 'lembrete'
+  tipo: 'passo' | 'prazo' | 'cobranca' | 'lembrete' | 'conta' | 'acerto'
   data: string | null
-  /** O destaque da linha: o projeto ou, num lembrete, o título dele. */
+  /** O destaque da linha: o projeto ou, num lembrete, o título dele (numa conta, o nome; num acerto, a pessoa). */
   projeto: string
   texto: string
   valor?: number
@@ -16,10 +16,17 @@ export interface Item {
 }
 
 /**
- * Junta próximos passos, prazos, cobranças e lembretes a fazer, do mais urgente para o menos.
+ * Junta próximos passos, prazos, cobranças, lembretes a fazer e o financeiro pessoal (contas a pagar
+ * e acertos com data), do mais urgente para o menos.
  * Um projeto aparece uma vez só: o próximo passo usa o prazo do projeto como data.
  */
-export function montarAgenda(trabalhos: Trabalho[], cobrancas: Cobranca[], lembretes: Lembrete[] = []): Item[] {
+export function montarAgenda(
+  trabalhos: Trabalho[],
+  cobrancas: Cobranca[],
+  lembretes: Lembrete[] = [],
+  contas: Conta[] = [],
+  acertos: Acerto[] = [],
+): Item[] {
   const dosProjetos: Item[] = trabalhos
     .filter((t) => {
       const emAberto = t.status === 'ativo' || t.status === 'pausado'
@@ -59,7 +66,31 @@ export function montarAgenda(trabalhos: Trabalho[], cobrancas: Cobranca[], lembr
       texto: [l.horario, trabalhos.find((t) => t.id === l.trabalho_id)?.nome].filter(Boolean).join(' · '),
     }))
 
-  return [...dosLembretes, ...dosProjetos, ...dasCobrancas].sort((a, b) =>
+  const dasContas: Item[] = contas
+    .filter((c) => !c.paga_em)
+    .map((c) => ({
+      chave: `p${c.id}`,
+      destino: '/contas',
+      tipo: 'conta',
+      data: c.vencimento,
+      projeto: c.nome,
+      texto: 'Conta pessoal',
+      valor: c.valor,
+    }))
+
+  const dosAcertos: Item[] = acertos
+    .filter((a) => !a.acertado_em && a.data)
+    .map((a) => ({
+      chave: `a${a.id}`,
+      destino: '/contas',
+      tipo: 'acerto',
+      data: a.data,
+      projeto: a.pessoa,
+      texto: a.eu_devo ? 'Você deve' : 'Te deve',
+      valor: a.valor,
+    }))
+
+  return [...dosLembretes, ...dosProjetos, ...dasCobrancas, ...dasContas, ...dosAcertos].sort((a, b) =>
     (a.data ?? '9').localeCompare(b.data ?? '9'),
   )
 }

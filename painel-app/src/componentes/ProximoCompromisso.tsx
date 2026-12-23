@@ -50,7 +50,11 @@ export function ProximoCompromisso({ itens, aoEscolher }: { itens: Item[]; aoEsc
       ? proximo.projeto
       : proximo.tipo === 'cobranca'
         ? `Receber ${moeda(proximo.valor ?? 0)} · ${proximo.projeto}`
-        : `${proximo.texto} · ${proximo.projeto}`
+        : proximo.tipo === 'conta'
+          ? `Pagar ${moeda(proximo.valor ?? 0)} · ${proximo.projeto}`
+          : proximo.tipo === 'acerto'
+            ? `Acertar ${moeda(proximo.valor ?? 0)} · ${proximo.projeto}`
+            : `${proximo.texto} · ${proximo.projeto}`
   const quandoEm = diasAte(dia) === 0 ? 'hoje' : diasAte(dia) === 1 ? 'amanhã' : porExtenso(dia)
 
   return (

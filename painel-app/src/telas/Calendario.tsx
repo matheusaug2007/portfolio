@@ -20,7 +20,7 @@ import { SEM_TIPO, tipoDoItem } from '../lib/tiposLembrete'
 let ultimoDia = ''
 
 export function TelaCalendario() {
-  const { trabalhos, cobrancas, lembretes, tiposLembrete, criarLembrete } = useDados()
+  const { trabalhos, cobrancas, lembretes, contas, acertos, tiposLembrete, criarLembrete } = useDados()
   const avisar = useAvisar()
   // O Início abre o calendário direto no dia do lembrete (?dia=2026-12-20).
   const [busca] = useSearchParams()
@@ -45,14 +45,16 @@ export function TelaCalendario() {
     }
   }
 
-  const itens = montarAgenda(trabalhos, cobrancas)
-  const tudo = montarAgenda(trabalhos, cobrancas, lembretes)
+  const itens = montarAgenda(trabalhos, cobrancas, [], contas, acertos)
+  const tudo = montarAgenda(trabalhos, cobrancas, lembretes, contas, acertos)
 
   // O que aparece dentro de cada dia do mês, com a cor do tipo.
   const horarios = new Map(lembretes.map((l) => [`l${l.id}`, l.horario]))
   const titulo = (item: Item) => {
     if (item.tipo === 'lembrete') return [horarios.get(item.chave), item.projeto].filter(Boolean).join(' ')
-    if (item.tipo === 'cobranca') return `${moeda(item.valor ?? 0)} · ${item.projeto}`
+    if (item.tipo === 'cobranca' || item.tipo === 'conta' || item.tipo === 'acerto') {
+      return `${moeda(item.valor ?? 0)} · ${item.projeto}`
+    }
     return item.tipo === 'passo' ? item.texto : `Entrega · ${item.projeto}`
   }
   const marcas = new Map<string, Marca[]>()

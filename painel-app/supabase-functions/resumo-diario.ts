@@ -144,6 +144,34 @@ async function lembretesAbertos(hoje: string) {
     .filter((l) => l.dias <= 7)
 }
 
+/** Minhas contas: contas não pagas e acertos em aberto com data, até daqui a 7 dias. */
+async function financeiroPessoal(hoje: string) {
+  const [contas, acertos] = await Promise.all([
+    supabase.from('contas').select('nome, valor, vencimento').is('paga_em', null).order('vencimento'),
+    supabase.from('acertos').select('pessoa, valor, eu_devo, data').is('acertado_em', null).not('data', 'is', null).order('data'),
+  ])
+  // Se falhar (ou o SQL das tabelas ainda não tiver sido rodado), o resto do resumo ainda vai.
+  if (contas.error) console.error(contas.error.message)
+  if (acertos.error) console.error(acertos.error.message)
+  const dasContas = (contas.data ?? []).map((c) => ({
+    conta: true,
+    nome: c.nome as string,
+    eu_devo: true,
+    valor: moeda(Number(c.valor)),
+    data: c.vencimento as string,
+    dias: diasEntre(hoje, c.vencimento),
+  }))
+  const dosAcertos = (acertos.data ?? []).map((a) => ({
+    conta: false,
+    nome: a.pessoa as string,
+    eu_devo: a.eu_devo as boolean,
+    valor: moeda(Number(a.valor)),
+    data: a.data as string,
+    dias: diasEntre(hoje, a.data),
+  }))
+  return [...dasContas, ...dosAcertos].filter((item) => item.dias <= 7).sort((a, b) => a.dias - b.dias)
+}
+
 async function montarResumo(): Promise<Resumo> {
   const hoje = dataDeHoje()
 
@@ -175,6 +203,7 @@ async function montarResumo(): Promise<Resumo> {
     .filter((t) => t.dias <= 7)
     .sort((a, b) => a.dias - b.dias)
   const lembretes = await lembretesAbertos(hoje)
+  const pessoais = await financeiroPessoal(hoje)
 
   // O que resolver hoje, do mais urgente para o menos.
   const pendencias: Pendencia[] = [
@@ -200,6 +229,26 @@ async function montarResumo(): Promise<Resumo> {
         link: `${PAINEL}#/calendario?dia=${l.data}`,
         acao: `lembrar de: ${l.titulo}`,
       })),
+    // Conta e acerto entram na véspera, para dar tempo de pagar.
+    ...pessoais
+      .filter((p) => p.dias <= 1)
+      .map((p) => {
+        const prazo = p.dias === 1 ? 'amanhã' : p.dias === 0 ? 'hoje' : quando(p.data, p.dias)
+        if (p.conta) {
+          return {
+            tipo: 'Pagar', cor: '#c2410c', titulo: `${p.valor} · ${p.nome}`,
+            detalhe: p.dias < 0 ? `Venceu ${prazo}.` : `Vence ${prazo}.`,
+            link: `${PAINEL}#/contas`,
+            acao: `pagar ${p.valor} de ${p.nome}`,
+          }
+        }
+        return {
+          tipo: 'Acertar', cor: '#c2410c', titulo: `${p.valor} · ${p.eu_devo ? `Devo a ${p.nome}` : `${p.nome} me deve`}`,
+          detalhe: p.dias < 0 ? `Era para acertar ${prazo}.` : `Para acertar ${prazo}.`,
+          link: `${PAINEL}#/contas`,
+          acao: p.eu_devo ? `acertar ${p.valor} com ${p.nome}` : `receber ${p.valor} de ${p.nome}`,
+        }
+      }),
     ...contas
       .filter((c) => c.dias <= 0)
       .map((c) => ({
@@ -228,6 +277,9 @@ async function montarResumo(): Promise<Resumo> {
       .map((l) => ({ data: l.data, dias: l.dias, texto: l.horario ? `${l.titulo} · ${l.horario}` : l.titulo })),
     ...entregas.filter((t) => t.dias > 0).map((t) => ({ data: t.data, dias: t.dias, texto: `${t.tarefa} · ${t.projeto}` })),
     ...contas.filter((c) => c.dias > 0).map((c) => ({ data: c.data, dias: c.dias, texto: `Receber ${c.valor} · ${c.projeto}` })),
+    ...pessoais
+      .filter((p) => p.dias > 1)
+      .map((p) => ({ data: p.data, dias: p.dias, texto: `${p.conta ? 'Pagar' : 'Acertar'} ${p.valor} · ${p.nome}` })),
   ]
     .sort((a, b) => a.dias - b.dias)
     .slice(0, 4)

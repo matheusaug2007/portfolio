@@ -93,9 +93,39 @@ export interface TipoLembrete {
   id: string
   nome: string
   cor: string
-  /** Só nos dois que vêm dos projetos, que não podem ser apagados. */
-  chave: 'prazo' | 'cobranca' | null
+  /** Só nos que vêm de outro lugar (projetos e Minhas contas), que não podem ser apagados. */
+  chave: 'prazo' | 'cobranca' | 'conta' | null
   posicao: number
+}
+
+/** Conta pessoal a pagar (Minhas contas). Nada a ver com as cobranças dos projetos. */
+export interface Conta {
+  id: string
+  nome: string
+  valor: number
+  vencimento: string
+  repete_todo_mes: boolean
+  anotacao: string
+  /** null: ainda não foi paga. */
+  paga_em: string | null
+  /** A conta paga que gerou esta, quando ela nasceu de uma que repete. */
+  veio_de: string | null
+  /** O dia do mês em que ela vence (1 a 31). Guardado à parte para a do dia 31 não ficar no 28 depois de fevereiro. */
+  dia_do_vencimento: number
+}
+
+/** Dinheiro para acertar com uma pessoa. */
+export interface Acerto {
+  id: string
+  pessoa: string
+  valor: number
+  /** true: eu devo à pessoa. false: a pessoa me deve. */
+  eu_devo: boolean
+  /** Até quando acertar. null: sem data. */
+  data: string | null
+  anotacao: string
+  /** null: ainda em aberto. */
+  acertado_em: string | null
 }
 
 export interface Verificacao {
