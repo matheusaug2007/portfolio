@@ -1,0 +1,65 @@
+// Regras de Minhas contas: vencimentos, somas e histórico.
+// Só "import type" aqui: os testes rodam este arquivo direto no Node, sem empacotador.
+// Datas sempre como "2026-12-23"; o dia de hoje vem de quem chama.
+import type { Acerto, Conta } from '../dados/tipos'
+
+const partes = (iso: string) => iso.split('-').map(Number) as [number, number, number]
+
+const paraISO = (data: Date) => data.toISOString().slice(0, 10)
+
+function somarDias(iso: string, dias: number) {
+  const [ano, mes, dia] = partes(iso)
+  return paraISO(new Date(Date.UTC(ano, mes - 1, dia + dias)))
+}
+
+/** O último dia do mês de uma data: "2026-12-23" → "2026-12-31". */
+function fimDoMes(iso: string) {
+  const [ano, mes] = partes(iso)
+  return paraISO(new Date(Date.UTC(ano, mes, 0)))
+}
+
+/** O mesmo dia no mês seguinte; se o mês for mais curto, o último dia dele. */
+export function proximoVencimento(vencimento: string): string {
+  const [ano, mes, dia] = partes(vencimento)
+  const ultimo = new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate()
+  return paraISO(new Date(Date.UTC(ano, mes, Math.min(dia, ultimo))))
+}
+
+/** A conta do mês seguinte de uma que repete, a partir do vencimento (não do dia em que foi paga). */
+export function contaSeguinte(conta: Conta, id: string): Conta {
+  return { ...conta, id, vencimento: proximoVencimento(conta.vencimento), paga_em: null, veio_de: conta.id }
+}
+
+const somar = <T extends { valor: number }>(lista: T[]) => lista.reduce((soma, item) => soma + item.valor, 0)
+
+/** O topo da aba: quanto vence até o fim do mês (atrasadas incluídas) e quanto há para acertar. */
+export function resumo(contas: Conta[], acertos: Acerto[], hoje: string) {
+  const abertas = contas.filter((c) => !c.paga_em)
+  const emAberto = acertos.filter((a) => !a.acertado_em)
+  return {
+    aPagar: somar(abertas.filter((c) => c.vencimento <= fimDoMes(hoje))),
+    atrasadas: abertas.filter((c) => c.vencimento < hoje).length,
+    euDevo: somar(emAberto.filter((a) => a.eu_devo)),
+    meDevem: somar(emAberto.filter((a) => !a.eu_devo)),
+  }
+}
+
+/** O cartão do Início: o que vence até daqui a 7 dias, atrasadas incluídas. */
+export function daSemana(contas: Conta[], hoje: string) {
+  const limite = somarDias(hoje, 7)
+  const proximas = contas.filter((c) => !c.paga_em && c.vencimento <= limite)
+  return { valor: somar(proximas), atrasadas: proximas.filter((c) => c.vencimento < hoje).length }
+}
+
+/** As contas pagas, por mês do pagamento ("2026-12"), do mais recente para o mais antigo. */
+export function historico(contas: Conta[]) {
+  const pagas = contas
+    .filter((c): c is Conta & { paga_em: string } => Boolean(c.paga_em))
+    .sort((a, b) => b.paga_em.localeCompare(a.paga_em))
+  const meses = new Map<string, Conta[]>()
+  for (const c of pagas) {
+    const mes = c.paga_em.slice(0, 7)
+    meses.set(mes, [...(meses.get(mes) ?? []), c])
+  }
+  return [...meses].map(([mes, lista]) => ({ mes, total: somar(lista), contas: lista }))
+}
