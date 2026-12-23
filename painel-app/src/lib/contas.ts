@@ -30,7 +30,29 @@ export function contaSeguinte(conta: Conta, id: string): Conta {
   return { ...conta, id, vencimento: proximoVencimento(conta.vencimento), paga_em: null, veio_de: conta.id }
 }
 
-const somar = <T extends { valor: number }>(lista: T[]) => lista.reduce((soma, item) => soma + item.valor, 0)
+/**
+ * Paga ou reabre a conta `id`. Pagar uma que repete cria a do mês seguinte (com o código `novoId`),
+ * a não ser que ela já exista. Reabrir apaga essa do mês seguinte, se ainda não foi paga.
+ * Devolve a lista nova e o que mudou além da própria conta, para gravar no banco.
+ */
+export function alternar(contas: Conta[], id: string, hoje: string, novoId: string) {
+  const conta = contas.find((c) => c.id === id)
+  if (!conta) return { contas, criada: null, apagada: null }
+  const seguinte = contas.find((c) => c.veio_de === id)
+
+  if (conta.paga_em) {
+    const apagada = seguinte && !seguinte.paga_em ? seguinte.id : null
+    const lista = contas.filter((c) => c.id !== apagada).map((c) => (c.id === id ? { ...c, paga_em: null } : c))
+    return { contas: lista, criada: null, apagada }
+  }
+
+  const paga = { ...conta, paga_em: hoje }
+  const criada = conta.repete_todo_mes && !seguinte ? contaSeguinte(conta, novoId) : null
+  const lista = contas.map((c) => (c.id === id ? paga : c))
+  return { contas: criada ? [...lista, criada] : lista, criada, apagada: null }
+}
+
+const somar =<T extends { valor: number }>(lista: T[]) => lista.reduce((soma, item) => soma + item.valor, 0)
 
 /** O topo da aba: quanto vence até o fim do mês (atrasadas incluídas) e quanto há para acertar. */
 export function resumo(contas: Conta[], acertos: Acerto[], hoje: string) {

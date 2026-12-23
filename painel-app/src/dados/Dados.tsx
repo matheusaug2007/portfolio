@@ -2,9 +2,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAvisar } from '../componentes/Avisos'
 import { Espera } from '../componentes/Espera'
+import { alternar } from '../lib/contas'
 import { hoje, novoId } from '../lib/formatos'
 import { supabase } from '../lib/supabase'
-import type { Cliente, Cobranca, Conversa, HistoricoVerificacao, Lembrete, Pedido, Status, TipoLembrete, Trabalho, Verificacao } from './tipos'
+import type { Acerto, Cliente, Cobranca, Conta, Conversa, HistoricoVerificacao, Lembrete, Pedido, Status, TipoLembrete, Trabalho, Verificacao } from './tipos'
 
 export type NovoTrabalho = Omit<Trabalho, 'id' | 'posicao' | 'atualizado_em'>
 
@@ -37,6 +38,9 @@ interface Base {
   pedidos: Pedido[]
   lembretes: Lembrete[]
   tiposLembrete: TipoLembrete[]
+  /** Minhas contas: o financeiro pessoal. */
+  contas: Conta[]
+  acertos: Acerto[]
   /** Conferências de site dos últimos 7 dias, da mais antiga para a mais nova. */
   historico: HistoricoVerificacao[]
 }
@@ -61,6 +65,15 @@ interface Dados extends Base {
   atualizarTipo: (id: string, mudancas: Partial<Pick<TipoLembrete, 'nome' | 'cor'>>) => void
   /** Os lembretes desse tipo continuam, sem tipo. */
   apagarTipo: (id: string) => void
+  criarConta: (dados: Omit<Conta, 'id' | 'paga_em' | 'veio_de'>) => void
+  atualizarConta: (id: string, mudancas: Partial<Omit<Conta, 'id'>>) => void
+  apagarConta: (id: string) => void
+  /** Paga ou reabre. Ao pagar uma que repete, cria a do mês seguinte; ao reabrir, apaga essa se ainda não foi paga. */
+  alternarConta: (id: string) => void
+  criarAcerto: (dados: Omit<Acerto, 'id' | 'acertado_em'>) => void
+  atualizarAcerto: (id: string, mudancas: Partial<Omit<Acerto, 'id'>>) => void
+  apagarAcerto: (id: string) => void
+  alternarAcerto: (id: string) => void
   atualizarPedido: (id: string, mudancas: Partial<Pick<Pedido, 'situacao' | 'anotacoes' | 'trabalho_id'>>) => void
   apagarPedido: (id: string) => void
   /** Cria o cliente e o projeto a partir do pedido e devolve o código do projeto. */
@@ -128,8 +141,28 @@ async function carregarTipos(): Promise<TipoLembrete[]> {
   return data as TipoLembrete[]
 }
 
+// Minhas contas: sem as tabelas (SQL ainda não rodado), o painel abre sem elas.
+// O banco devolve o valor (numeric) como texto.
+async function carregarContas(): Promise<Conta[]> {
+  const { data, error } = await supabase.from('contas').select('*').order('vencimento')
+  if (error) {
+    console.warn(error)
+    return []
+  }
+  return (data as Conta[]).map((c) => ({ ...c, valor: Number(c.valor) }))
+}
+
+async function carregarAcertos(): Promise<Acerto[]> {
+  const { data, error } = await supabase.from('acertos').select('*').order('criado_em')
+  if (error) {
+    console.warn(error)
+    return []
+  }
+  return (data as Acerto[]).map((a) => ({ ...a, valor: Number(a.valor) }))
+}
+
 async function carregar(): Promise<Base> {
-  const [clientes, trabalhos, conversas, cobrancas, verificacoes, historico, pedidos, lembretes, tiposLembrete] = await Promise.all([
+  const [clientes, trabalhos, conversas, cobrancas, verificacoes, historico, pedidos, lembretes, tiposLembrete, contas, acertos] = await Promise.all([
     supabase.from('clientes').select('*').order('nome'),
     supabase.from('trabalhos').select('*').order('posicao').order('atualizado_em', { ascending: false }),
     supabase.from('conversas').select('*').order('data', { ascending: false }),
@@ -139,6 +172,8 @@ async function carregar(): Promise<Base> {
     carregarPedidos(),
     carregarLembretes(),
     carregarTipos(),
+    carregarContas(),
+    carregarAcertos(),
   ])
   const erro = clientes.error ?? trabalhos.error ?? conversas.error ?? cobrancas.error ?? verificacoes.error
   if (erro) throw erro
@@ -152,6 +187,8 @@ async function carregar(): Promise<Base> {
     pedidos,
     lembretes,
     tiposLembrete,
+    contas,
+    acertos,
   }
 }
 
@@ -165,7 +202,7 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
   const [base, setBase] = useState<Base | null>(null)
   const [falhou, setFalhou] = useState(false)
   // Cópia sempre atual: o "Desfazer" é chamado depois que a tela já mudou.
-  const atual = useRef<Base>({ clientes: [], trabalhos: [], conversas: [], cobrancas: [], verificacoes: [], historico: [], pedidos: [], lembretes: [], tiposLembrete: [] })
+  const atual = useRef<Base>({ clientes: [], trabalhos: [], conversas: [], cobrancas: [], verificacoes: [], historico: [], pedidos: [], lembretes: [], tiposLembrete: [], contas: [], acertos: [] })
   const fila = useRef(Promise.resolve())
   const pendentes = useRef(0)
   const gravacoes = useRef(0)
@@ -331,6 +368,50 @@ export function ProvedorDados({ children }: { children: ReactNode }) {
           lembretes: atual.current.lembretes.map((l) => (l.tipo_id === id ? { ...l, tipo_id: null } : l)),
         })
         gravar(() => supabase.from('tipos_lembrete').delete().eq('id', id))
+      },
+      criarConta(dados) {
+        const conta = { ...dados, id: novoId(), paga_em: null, veio_de: null }
+        mudar({ contas: [...atual.current.contas, conta] })
+        gravar(() => supabase.from('contas').insert(conta))
+      },
+      atualizarConta(id, mudancas) {
+        mudar({ contas: trocar(atual.current.contas, id, mudancas) })
+        gravar(() => supabase.from('contas').update(mudancas).eq('id', id))
+      },
+      apagarConta(id) {
+        // A do mês seguinte continua, só perde a ligação (o banco faz o mesmo).
+        const restantes = atual.current.contas.filter((c) => c.id !== id)
+        mudar({ contas: restantes.map((c) => (c.veio_de === id ? { ...c, veio_de: null } : c)) })
+        gravar(() => supabase.from('contas').delete().eq('id', id))
+      },
+      alternarConta(id) {
+        const { contas, criada, apagada } = alternar(atual.current.contas, id, hoje(), novoId())
+        if (contas === atual.current.contas) return
+        const paga_em = contas.find((c) => c.id === id)!.paga_em
+        mudar({ contas })
+        gravar(() => supabase.from('contas').update({ paga_em }).eq('id', id))
+        if (criada) gravar(() => supabase.from('contas').insert(criada))
+        if (apagada) gravar(() => supabase.from('contas').delete().eq('id', apagada))
+      },
+      criarAcerto(dados) {
+        const acerto = { ...dados, id: novoId(), acertado_em: null }
+        mudar({ acertos: [...atual.current.acertos, acerto] })
+        gravar(() => supabase.from('acertos').insert(acerto))
+      },
+      atualizarAcerto(id, mudancas) {
+        mudar({ acertos: trocar(atual.current.acertos, id, mudancas) })
+        gravar(() => supabase.from('acertos').update(mudancas).eq('id', id))
+      },
+      apagarAcerto(id) {
+        mudar({ acertos: atual.current.acertos.filter((a) => a.id !== id) })
+        gravar(() => supabase.from('acertos').delete().eq('id', id))
+      },
+      alternarAcerto(id) {
+        const acerto = atual.current.acertos.find((a) => a.id === id)
+        if (!acerto) return
+        const acertado_em = acerto.acertado_em ? null : hoje()
+        mudar({ acertos: trocar(atual.current.acertos, id, { acertado_em }) })
+        gravar(() => supabase.from('acertos').update({ acertado_em }).eq('id', id))
       },
       atualizarPedido(id, mudancas) {
         mudar({ pedidos: trocar(atual.current.pedidos, id, mudancas) })

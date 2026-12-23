@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import type { Acerto, Conta } from '../src/dados/tipos.ts'
-import { contaSeguinte, daSemana, historico, proximoVencimento, resumo } from '../src/lib/contas.ts'
+import { alternar, contaSeguinte, daSemana, historico, proximoVencimento, resumo } from '../src/lib/contas.ts'
 
 const conta = (campos: Partial<Conta>): Conta => ({
   id: 'c1',
@@ -97,5 +97,56 @@ describe('historico', () => {
       ],
     )
     assert.deepEqual(meses[0].contas.map((c) => c.id), ['dez15', 'dez1'])
+  })
+})
+
+describe('alternar', () => {
+  const luz = conta({ id: 'luz', vencimento: '2026-12-10', repete_todo_mes: true })
+
+  test('pagar uma que repete cria a do mês seguinte', () => {
+    const r = alternar([luz], 'luz', '2026-12-08', 'nova')
+    assert.equal(r.contas.find((c) => c.id === 'luz')?.paga_em, '2026-12-08')
+    assert.equal(r.criada?.vencimento, '2027-01-10')
+    assert.equal(r.criada?.veio_de, 'luz')
+    assert.equal(r.apagada, null)
+    assert.equal(r.contas.length, 2)
+  })
+
+  test('pagar uma que não repete não cria nada', () => {
+    const r = alternar([conta({ id: 'x' })], 'x', '2026-12-08', 'nova')
+    assert.equal(r.criada, null)
+    assert.equal(r.contas.length, 1)
+  })
+
+  test('reabrir apaga a do mês seguinte que ainda não foi paga', () => {
+    const paga = alternar([luz], 'luz', '2026-12-08', 'nova').contas
+    const r = alternar(paga, 'luz', '2026-12-08', 'outra')
+    assert.equal(r.apagada, 'nova')
+    assert.deepEqual(r.contas.map((c) => [c.id, c.paga_em]), [['luz', null]])
+  })
+
+  test('reabrir não apaga a do mês seguinte se ela já foi paga', () => {
+    const contas = [
+      conta({ id: 'luz', repete_todo_mes: true, paga_em: '2026-12-08' }),
+      conta({ id: 'jan', veio_de: 'luz', paga_em: '2027-01-09' }),
+    ]
+    const r = alternar(contas, 'luz', '2027-01-10', 'outra')
+    assert.equal(r.apagada, null)
+    assert.equal(r.contas.length, 2)
+  })
+
+  test('pagar, desfazer e pagar de novo deixa uma conta só no mês seguinte', () => {
+    let contas = [luz]
+    contas = alternar(contas, 'luz', '2026-12-08', 'n1').contas
+    contas = alternar(contas, 'luz', '2026-12-08', 'n2').contas
+    contas = alternar(contas, 'luz', '2026-12-08', 'n3').contas
+    assert.equal(contas.filter((c) => c.veio_de === 'luz').length, 1)
+  })
+
+  test('pagar de novo quando a seguinte ainda existe não cria outra', () => {
+    const contas = [luz, conta({ id: 'jan', veio_de: 'luz', vencimento: '2027-01-10' })]
+    const r = alternar(contas, 'luz', '2026-12-08', 'nova')
+    assert.equal(r.criada, null)
+    assert.equal(r.contas.length, 2)
   })
 })
