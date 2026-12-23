@@ -12,6 +12,41 @@ export interface Registro {
 export interface Fatia {
   nome: string
   pessoas: number
+  /** Quantas dessas pessoas chamaram você (WhatsApp, orçamento ou e-mail). */
+  chamaram?: number
+}
+
+const SITE = 'https://www.matheuscode.dev.br/'
+
+/** Nomes com acento dos links que o painel cria (o link só leva letras simples). */
+const NOMES_DE_ORIGEM: Record<string, string> = {
+  curriculo: 'Currículo',
+  'cartao-de-visita': 'Cartão de visita',
+  cartao: 'Cartão de visita',
+  'qr-code': 'QR code',
+  email: 'E-mail',
+  'e-mail': 'E-mail',
+}
+
+/** O nome que aparece em "De onde vieram". Endereço de site fica como veio. */
+export function nomeDaOrigem(origem: string) {
+  if (!origem) return 'Link direto'
+  if (NOMES_DE_ORIGEM[origem]) return NOMES_DE_ORIGEM[origem]
+  if (origem.includes('.')) return origem
+  const texto = origem.replace(/-/g, ' ')
+  return texto[0].toUpperCase() + texto.slice(1)
+}
+
+/** Link do site que marca de onde a pessoa veio ("Cartão de visita" vira ?utm_source=cartao-de-visita). */
+export function linkRastreavel(nome: string) {
+  const marca = nome
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+  return marca ? `${SITE}?utm_source=${marca}` : ''
 }
 
 export interface Barra {
@@ -81,7 +116,8 @@ export function resumir(todos: Registro[], periodo: Periodo, agora = new Date())
 
   const pessoas = pessoasEm(registros)
   const quemFez = (...acoes: string[]) => pessoasEm(registros.filter((r) => acoes.includes(r.acao)))
-  const chamaram = quemFez('whatsapp', 'orcamento', 'email')
+  const quemChamou = new Set(registros.filter((r) => ['whatsapp', 'orcamento', 'email'].includes(r.acao)).map((r) => r.visitante))
+  const chamaram = quemChamou.size
 
   const entradas = registros.filter((r) => r.acao === 'entrou')
 
@@ -118,7 +154,9 @@ export function resumir(todos: Registro[], periodo: Periodo, agora = new Date())
       { nome: 'Orçamento', pessoas: quemFez('orcamento') },
       { nome: 'E-mail', pessoas: quemFez('email') },
     ],
-    origens: contarPor([...primeiraEntrada.values()], (r) => r.origem || 'Link direto').slice(0, 6),
+    origens: contarPor([...primeiraEntrada.values()], (r) => nomeDaOrigem(r.origem))
+      .slice(0, 6)
+      .map((f) => ({ ...f, chamaram: [...primeiraEntrada.values()].filter((r) => nomeDaOrigem(r.origem) === f.nome && quemChamou.has(r.visitante)).length })),
     projetos: contarPor(registros.filter((r) => r.acao === 'projeto'), (r) => r.detalhe).slice(0, 6),
     celular: pessoasEm(registros.filter((r) => r.aparelho === 'celular')),
     voltaram,

@@ -56,6 +56,13 @@ export function dataCurta(iso: string) {
 /** O dia (no fuso do aparelho) de um horário completo, como o de um pedido do site. */
 export const diaDoPedido = (horario: string) => dataCurta(new Date(horario).toLocaleDateString('sv-SE'))
 
+/** Há quantos dias (do calendário) um orçamento espera resposta. Com 2 dias ou mais, está parado. */
+export function espera(horario: string, agora = new Date()) {
+  const dias = Math.round((meioDia(paraISO(agora)) - meioDia(paraISO(new Date(horario)))) / 86_400_000)
+  const texto = dias <= 0 ? 'chegou hoje' : `esperando há ${dias} ${dias === 1 ? 'dia' : 'dias'}`
+  return { dias: Math.max(0, dias), texto, parado: dias >= 2 }
+}
+
 export function quando(iso: string) {
   const dias = diasAte(iso)
   if (dias === 0) return 'hoje'
