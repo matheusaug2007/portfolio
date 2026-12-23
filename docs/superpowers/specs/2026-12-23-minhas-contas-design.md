@@ -95,6 +95,8 @@ contas
   anotacao         text, padrão ''
   paga_em          date, vazio enquanto não pagou
   veio_de          uuid → contas(id), on delete set null: a conta paga que gerou esta
+  dia_do_vencimento smallint 1–31: o dia em que ela vence; a do dia 31 volta para o 31 depois de fevereiro
+                   (acrescentado na revisão; só muda quando o vencimento é editado)
   criado_em        timestamptz
 
 acertos
