@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import type { Conta } from '../dados/tipos'
-import { lerValor } from '../lib/formatos'
+import { lerValor, mascaraValor } from '../lib/formatos'
 import { Interruptor } from './Interruptor'
 import { SeletorData, type Atalho } from './SeletorData'
 
@@ -19,12 +19,9 @@ interface Props {
   aoApagar?: () => void
 }
 
-/** "1510.9" → "1510,90", para o campo mostrar o valor como se digita. */
-const valorNoCampo = (valor: number) => (valor > 0 ? valor.toFixed(2).replace('.', ',').replace(/,00$/, '') : '')
-
 export function FormularioConta({ inicial, aoSalvar, aoApagar }: Props) {
   const [campos, setCampos] = useState(inicial)
-  const [valor, setValor] = useState(() => valorNoCampo(inicial.valor))
+  const [valor, setValor] = useState(() => mascaraValor(inicial.valor.toFixed(2)))
   const mudar = (mudancas: Partial<CamposConta>) => setCampos((atual) => ({ ...atual, ...mudancas }))
   const numero = lerValor(valor)
   const pronto = campos.nome.trim() !== '' && numero > 0
@@ -48,11 +45,11 @@ export function FormularioConta({ inicial, aoSalvar, aoApagar }: Props) {
       />
       <input
         className="campo campo-valor"
-        inputMode="decimal"
-        placeholder="R$ 0"
+        inputMode="numeric"
+        placeholder="0,00"
         aria-label="Valor"
         value={valor}
-        onChange={(e) => setValor(e.target.value)}
+        onChange={(e) => setValor(mascaraValor(e.target.value))}
       />
       <SeletorData nome="Vencimento" valor={campos.vencimento} atalhos={ATALHOS} aoMudar={(data) => data && mudar({ vencimento: data })} />
       <Interruptor

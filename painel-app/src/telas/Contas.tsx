@@ -10,7 +10,7 @@ import { LinhaConta } from '../componentes/LinhaConta'
 import { Numero } from '../componentes/Numero'
 import { useDados } from '../dados/Dados'
 import type { Conta } from '../dados/tipos'
-import { historico, resumo } from '../lib/contas'
+import { historico, listaAPagar, resumo } from '../lib/contas'
 import { hoje, moeda, nomeDoMes, somarDias } from '../lib/formatos'
 import { entrada } from '../lib/movimento'
 
@@ -21,9 +21,11 @@ export function TelaContas() {
   const [novaConta, setNovaConta] = useState(false)
   const [novoAcerto, setNovoAcerto] = useState(false)
   const [verAcertados, setVerAcertados] = useState(false)
+  // Pagas nesta visita: ficam riscadas no lugar até sair da aba.
+  const [pagasAgora, setPagasAgora] = useState<string[]>([])
 
   const { aPagar, atrasadas, euDevo, meDevem } = resumo(contas, acertos, hoje())
-  const abertas = contas.filter((c) => !c.paga_em).sort((a, b) => a.vencimento.localeCompare(b.vencimento))
+  const abertas = listaAPagar(contas, pagasAgora)
   // Com data primeiro, da mais perto para a mais longe; sem data no fim.
   const emAberto = acertos
     .filter((a) => !a.acertado_em)
@@ -91,7 +93,7 @@ export function TelaContas() {
           <ul className="lembretes">
             {abertas.map((conta, i) => (
               <motion.li key={conta.id} variants={entrada} custom={i} initial="fora" animate="dentro">
-                <LinhaConta conta={conta} />
+                <LinhaConta conta={conta} aoPagar={(id) => setPagasAgora((lista) => [...lista, id])} />
               </motion.li>
             ))}
           </ul>

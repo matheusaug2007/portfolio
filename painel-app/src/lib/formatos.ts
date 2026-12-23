@@ -81,6 +81,13 @@ export function moeda(valor: number) {
 }
 
 /** Aceita "1.200,50", "1200,5", "1200.50" e "1.200". */
+/** Máscara do campo de valor: o que se digita entra pelos centavos. "80000" → "800,00", "123456" → "1.234,56". */
+export function mascaraValor(texto: string) {
+  const centavos = Number(texto.replace(/\D/g, '').slice(0, 13))
+  if (!centavos) return ''
+  return (centavos / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
 export function lerValor(texto: string) {
   const limpo = texto.replace(/[^\d.,]/g, '')
   if (limpo.includes(',')) return Number(limpo.replace(/\./g, '').replace(',', '.'))

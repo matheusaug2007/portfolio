@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import type { Acerto } from '../dados/tipos'
-import { lerValor } from '../lib/formatos'
+import { lerValor, mascaraValor } from '../lib/formatos'
 import { Escolhas } from './Escolhas'
 import { SeletorData, type Atalho } from './SeletorData'
 
@@ -26,9 +26,7 @@ interface Props {
 
 export function FormularioAcerto({ inicial, aoSalvar, aoApagar }: Props) {
   const [campos, setCampos] = useState(inicial)
-  const [valor, setValor] = useState(() =>
-    inicial.valor > 0 ? inicial.valor.toFixed(2).replace('.', ',').replace(/,00$/, '') : '',
-  )
+  const [valor, setValor] = useState(() => mascaraValor(inicial.valor.toFixed(2)))
   const mudar = (mudancas: Partial<CamposAcerto>) => setCampos((atual) => ({ ...atual, ...mudancas }))
   const numero = lerValor(valor)
   const pronto = campos.pessoa.trim() !== '' && numero > 0
@@ -59,11 +57,11 @@ export function FormularioAcerto({ inicial, aoSalvar, aoApagar }: Props) {
       />
       <input
         className="campo campo-valor"
-        inputMode="decimal"
-        placeholder="R$ 0"
+        inputMode="numeric"
+        placeholder="0,00"
         aria-label="Valor"
         value={valor}
-        onChange={(e) => setValor(e.target.value)}
+        onChange={(e) => setValor(mascaraValor(e.target.value))}
       />
       <SeletorData nome="Acertar até" valor={campos.data} atalhos={ATALHOS} aoMudar={(data) => mudar({ data })} />
       <textarea

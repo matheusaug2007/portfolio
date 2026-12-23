@@ -95,3 +95,13 @@ export function historico(contas: Conta[]) {
   }
   return [...meses].map(([mes, lista]) => ({ mes, total: somar(lista), contas: lista }))
 }
+
+/**
+ * A lista "A pagar": as abertas e as que foram pagas nesta visita à aba, do vencimento mais perto ao mais longe.
+ * A paga agora fica no mesmo lugar (riscada) para um segundo clique desfazer, em vez de pagar a do mês seguinte.
+ */
+export function listaAPagar(contas: Conta[], pagasAgora: string[]) {
+  return contas
+    .filter((c) => !c.paga_em || pagasAgora.includes(c.id))
+    .sort((a, b) => a.vencimento.localeCompare(b.vencimento))
+}

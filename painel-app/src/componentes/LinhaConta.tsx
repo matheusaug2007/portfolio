@@ -15,8 +15,8 @@ export function textoDoVencimento(iso: string) {
   return dias > 7 ? `Vence em ${porExtenso(iso)}` : `Vence ${quando(iso)}`
 }
 
-/** Uma conta a pagar: o círculo marca como paga e o texto abre a edição. */
-export function LinhaConta({ conta }: { conta: Conta }) {
+/** Uma conta a pagar: o círculo marca como paga e o texto abre a edição. `aoPagar` avisa quando ela foi paga. */
+export function LinhaConta({ conta, aoPagar }: { conta: Conta; aoPagar?: (id: string) => void }) {
   const { contas, alternarConta, atualizarConta, apagarConta, criarConta } = useDados()
   const avisar = useAvisar()
   const [editando, setEditando] = useState(false)
@@ -24,6 +24,7 @@ export function LinhaConta({ conta }: { conta: Conta }) {
   function pagar() {
     const vaiNascer = !conta.paga_em && conta.repete_todo_mes && !contas.some((c) => c.veio_de === conta.id)
     alternarConta(conta.id)
+    if (!conta.paga_em) aoPagar?.(conta.id)
     const texto = conta.paga_em
       ? 'Conta reaberta'
       : vaiNascer

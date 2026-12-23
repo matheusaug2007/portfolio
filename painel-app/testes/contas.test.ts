@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import type { Acerto, Conta } from '../src/dados/tipos.ts'
-import { alternar, ajustarEdicao, contaSeguinte, daSemana, historico, proximoVencimento, resumo } from '../src/lib/contas.ts'
+import { alternar, ajustarEdicao, contaSeguinte, daSemana, historico, listaAPagar, proximoVencimento, resumo } from '../src/lib/contas.ts'
 
 const conta = (campos: Partial<Conta>): Conta => ({
   id: 'c1',
@@ -173,5 +173,21 @@ describe('ajustarEdicao', () => {
 
   test('mudar o vencimento muda o dia dos próximos meses', () => {
     assert.deepEqual(ajustarEdicao(fevereiro, { vencimento: '2027-02-15' }), { vencimento: '2027-02-15', dia_do_vencimento: 15 })
+  })
+})
+
+describe('listaAPagar', () => {
+  const base = (id: string, vencimento: string, paga_em: string | null = null): Conta => ({
+    id, nome: 'Fatura', valor: 800, vencimento, repete_todo_mes: true, anotacao: '', paga_em, veio_de: null, dia_do_vencimento: 7,
+  })
+
+  test('a conta paga agora continua no mesmo lugar, para o próximo clique desfazer', () => {
+    const contas = [base('jan', '2027-01-07'), base('dez', '2026-12-07', '2026-12-23')]
+    assert.deepEqual(listaAPagar(contas, ['dez']).map((c) => c.id), ['dez', 'jan'])
+  })
+
+  test('as pagas antes desta visita não aparecem', () => {
+    const contas = [base('jan', '2027-01-07'), base('dez', '2026-12-07', '2026-12-23')]
+    assert.deepEqual(listaAPagar(contas, []).map((c) => c.id), ['jan'])
   })
 })
